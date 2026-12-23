@@ -386,6 +386,23 @@ class RecoveryPlanningTests(unittest.TestCase):
         self.assertEqual(by_id["hospital"].start_hour, 2.0)
         self.assertLessEqual(by_id["power"].end_hour, by_id["hospital"].start_hour)
 
+    def test_dependency_threshold_allows_repair_before_dependency_reaches_one(self):
+        scenario = Scenario.from_dict({
+            "name": "Dependency threshold is sufficient",
+            "services": [
+                {"id": "power", "name": "Power", "sector": "energy",
+                 "capacity": 100, "demand": 100, "availability": 0.9},
+                {"id": "water", "name": "Water", "sector": "water",
+                 "capacity": 100, "demand": 100, "availability": 0.5,
+                 "repair_duration_hours": 2,
+                 "dependencies": [{"service_id": "power", "minimum_availability": 0.8}]},
+            ],
+        })
+        report = plan_recovery(scenario, crews=1)
+        water_task = next(item for item in report.tasks if item.service_id == "water")
+        self.assertEqual(water_task.start_hour, 0.0)
+        self.assertAlmostEqual(report.final_city_coverage, 0.95)
+
     def test_repair_crews_cannot_be_configured_without_repair_duration(self):
         payload = {
             "name": "Incomplete repair metadata",

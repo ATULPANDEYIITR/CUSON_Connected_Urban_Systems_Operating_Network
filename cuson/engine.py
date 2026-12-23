@@ -379,8 +379,9 @@ class RecoveryPlanReport:
             "interpretation": (
                 "Each explicitly repairable service below 100% independent availability "
                 "is restored to 100%. "
-                "A service repair can start only after all its upstream dependencies "
-                "are fully restored. The deterministic greedy schedule is a planning "
+                "A service repair can start only after every direct dependency meets "
+                "its configured minimum-availability threshold. The deterministic "
+                "greedy schedule is a planning "
                 "heuristic, not a proven optimal schedule or operational instruction. "
                 "Per-task coverage gains are marginal estimates at task start and "
                 "must not be added together."
@@ -438,8 +439,9 @@ def plan_recovery(scenario: Scenario, crews: int = 2) -> RecoveryPlanReport:
             service = services[service_id]
             prerequisites = tuple(dep.service_id for dep in service.dependencies)
             if any(
-                effective_by_id[dependency_id] < 1.0 - _IMPACT_EPSILON
-                for dependency_id in prerequisites
+                effective_by_id[dependency.service_id]
+                < dependency.minimum_availability - _IMPACT_EPSILON
+                for dependency in service.dependencies
             ):
                 continue
             candidate_scenario = Scenario(
