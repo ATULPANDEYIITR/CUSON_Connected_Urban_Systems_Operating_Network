@@ -17,15 +17,15 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Add automated CI for Python tests, C++ build, and CTest.
 - [x] Document setup, usage, scenario schema, model assumptions, configuration, deployment, and troubleshooting.
 - [ ] Verify a fresh clone from GitHub and README-only setup. The execution environment cannot make outbound GitHub connections; verify from a network-enabled runner.
-- [ ] Verify the hosted GitHub Actions run reports success before creating a release tag.
-- [ ] Create an annotated backup tag. The connected GitHub actions do not expose a tag-creation operation; the original state is preserved in a backup branch.
+- [x] Verify the hosted GitHub Actions run reports success before considering a release. Run 51227668286 passed on commit 65cd096a53fc51eecc6ca86e68d6def916e00f42.
+- [ ] Create an annotated backup tag and release tag. The connected GitHub actions do not expose a tag-creation operation; the original state is preserved in backup branch `backup-before-agent`.
 
 ## Prioritized milestones
 
 1. **Core simulation:** implement validated scenario models, dependency graph evaluation, sample scenarios, and the C++ reference runner. Complete.
-2. **Quality gates:** add Python validation/integration tests, CTest smoke tests, and CI workflow. Code and local checks complete; hosted CI result pending.
+2. **Quality gates:** add Python validation/integration tests, CTest smoke tests, and CI workflow. Local checks and hosted CI complete.
 3. **Operations documentation:** complete README, changelog, environment example, and progress log. Complete.
-4. **Release verification:** verify committed tree, hosted CI status, and fresh-clone README-only execution. Pending external verification.
+4. **Release verification:** fresh-clone README-only execution and Git tag creation remain blocked by the current execution environment and connector capabilities.
 
 ## Model assumptions
 
