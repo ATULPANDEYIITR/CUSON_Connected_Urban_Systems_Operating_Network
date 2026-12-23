@@ -13,7 +13,7 @@ The Python implementation accepts scenario JSON files and produces text or machi
 - Propagate dependency degradation in deterministic topological order.
 - Calculate effective availability, available capacity, delivered service, service-level demand coverage, and health status.
 - Calculate a city-wide priority-weighted service coverage score without adding quantities that use different physical units.
-- Compare a connected-city baseline with a regional power disruption scenario.
+- Compare baseline conditions with power, water, and telecommunications disruption scenarios.
 - Validate scenarios without running a report using `--validate-only`.
 - Export a stable JSON report for further analysis or integration.
 - Run locally with Python's standard library or build the C++17 reference application with CMake.
@@ -34,10 +34,12 @@ From the repository root:
 python main.py
 ```
 
-Run a supplied disruption scenario:
+Run the included disruption scenarios:
 
 ```bash
 python main.py --scenario scenarios/grid-disruption.json
+python main.py --scenario scenarios/water-disruption.json
+python main.py --scenario scenarios/telecom-disruption.json
 ```
 
 Print machine-readable JSON:
@@ -51,7 +53,7 @@ Validate the scenario and dependency graph without printing a simulation report:
 
 ```bash
 python main.py --validate-only
-python main.py --scenario scenarios/grid-disruption.json --validate-only
+python main.py --scenario scenarios/telecom-disruption.json --validate-only
 ```
 
 Show command options or the application version:
@@ -86,7 +88,7 @@ Run the reference simulation:
 
 On Windows, the executable is normally `build/Release/cuson.exe` for multi-configuration generators or `build/cuson.exe` for single-configuration generators.
 
-The C++ executable demonstrates the built-in baseline dependency model. Scenario-file parsing, validation, and custom scenario authoring are currently provided by the Python application. Both implementations use the same baseline service data and weighted-coverage formula.
+The C++ executable demonstrates the built-in baseline dependency model. Scenario-file parsing, validation, and custom scenario authoring are currently provided by the Python application. Both implementations use the same baseline service data, unit labels, and weighted-coverage formula.
 
 ## Scenario format
 
@@ -133,6 +135,17 @@ The complete machine-readable schema is [schemas/scenario.schema.json](schemas/s
 Supported sectors are `energy`, `water`, `transport`, `telecommunications`, `healthcare`, `waste`, and `public_safety`. Service IDs must start with a lowercase letter and contain only lowercase letters, digits, underscores, or hyphens. IDs are limited to 32 characters. Service names are limited to 100 characters, unit labels to 24 characters, and scenario names to 120 characters. A scenario can contain at most 250 services and the JSON file cannot exceed 1 MiB.
 
 Each dependency's `service_id` must refer to a different service in the same scenario. `minimum_availability` must be between 0.01 and 1.0. `priority_weight` must be between 0.01 and 100.0. Unknown fields are rejected so a misspelled configuration value cannot silently go unused.
+
+## Included scenarios
+
+| Scenario file | Primary disruption | Main downstream effects |
+|---|---|---|
+| `default.json` | Baseline operating conditions | Reference state |
+| `grid-disruption.json` | Electric power availability falls | Water, telecom, healthcare, transport, waste, and emergency response |
+| `water-disruption.json` | Water availability falls | Healthcare and waste services |
+| `telecom-disruption.json` | Telecom availability falls | Healthcare, public transport, and emergency response |
+
+These are illustrative scenarios, not forecasts or descriptions of actual city conditions. Their numeric values are synthetic inputs chosen to demonstrate the dependency model.
 
 ## Simulation model
 
@@ -182,7 +195,9 @@ The command exits with code `0` on success and code `2` for invalid input or sce
 │   └── models.py                # domain types and validation
 ├── scenarios/
 │   ├── default.json             # connected-city baseline
-│   └── grid-disruption.json     # power disruption scenario
+│   ├── grid-disruption.json     # power disruption scenario
+│   ├── water-disruption.json    # water disruption scenario
+│   └── telecom-disruption.json  # telecom disruption scenario
 ├── schemas/
 │   └── scenario.schema.json     # JSON Schema for scenario authoring
 ├── tests/

@@ -93,12 +93,12 @@ class ScenarioValidationTests(unittest.TestCase):
 
     def test_rejects_control_characters_in_display_names(self):
         payload = self._payload()
-        payload["name"] = "City\\nSystem"
+        payload["name"] = "City" + chr(10) + "System"
         with self.assertRaisesRegex(ScenarioError, "control characters"):
             Scenario.from_dict(payload)
 
         payload = self._payload()
-        payload["services"][0]["name"] = "Power\\x1b[31m"
+        payload["services"][0]["name"] = "Power" + chr(27) + "[31m"
         with self.assertRaisesRegex(ScenarioError, "control characters"):
             Scenario.from_dict(payload)
 
@@ -137,7 +137,7 @@ class ScenarioValidationTests(unittest.TestCase):
                 load_scenario(oversized)
 
             invalid_encoding = Path(directory) / "invalid-utf8.json"
-            invalid_encoding.write_bytes(b"\\xff\\xfe")
+            invalid_encoding.write_bytes(bytes([255, 254]))
             with self.assertRaisesRegex(ScenarioError, "valid UTF-8"):
                 load_scenario(invalid_encoding)
 

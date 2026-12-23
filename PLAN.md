@@ -13,7 +13,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Report per-service availability, available capacity, delivered demand, unit labels, service coverage, priority weight, and health status.
 - [x] Calculate city-wide coverage as a configurable priority-weighted average of service coverage ratios, avoiding sums across incompatible physical units.
 - [x] Provide a machine-readable JSON Schema for scenario authoring.
-- [x] Provide baseline and grid-disruption scenario files with explicit descriptive units.
+- [x] Provide baseline, power, water, and telecommunications disruption scenarios with explicit descriptive units.
 - [x] Provide Python CLI text and JSON output, validation-only mode, useful errors, and non-zero exit codes.
 - [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric and unit labels.
 - [x] Add unit, CLI integration, and C++ smoke tests.
@@ -26,9 +26,10 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 
 1. **Core simulation:** validated scenario models, dependency graph evaluation, scenarios, and C++ reference runner. Complete.
 2. **Model integrity:** priority-weighted cross-sector coverage, explicit unit labels, strict parsing, bounded input, and JSON Schema. Complete.
-3. **Quality gates:** Python tests, CTest smoke checks, and Python/C++ metric parity in CI. Committed; final hosted run pending.
-4. **Operations documentation:** setup, scenario authoring, unit conventions, model limits, changelog, plan, and progress log. Complete.
-5. **External release verification:** fresh-clone execution and Git tags remain blocked by the current runtime and connector capabilities.
+3. **Scenario coverage:** power, water, and telecom disruption examples with downstream cascade regression tests. Complete.
+4. **Quality gates:** Python tests, CTest smoke checks, and Python/C++ metric parity in CI. Committed; latest hosted run pending.
+5. **Operations documentation:** setup, scenario authoring, unit conventions, model limits, changelog, plan, and progress log. Complete.
+6. **External release verification:** fresh-clone execution and Git tags remain blocked by the current runtime and connector capabilities.
 
 ## Model assumptions
 
@@ -43,4 +44,5 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - Mean effective availability is reported separately from weighted service coverage.
 - Status thresholds are healthy (at least 90%), degraded (at least 60% and below 90%), and critical (below 60%) using the weighted service coverage score.
 - Scenario JSON is limited to 1 MiB and 250 services. Unsupported properties, duplicate keys, and control characters in display names are rejected.
+- Example scenarios are synthetic demonstrations, not empirical forecasts or measurements from a real city.
 - The tool is a planning aid, not a live city control system, operational forecast, or safety-certified system. It uses user-supplied scenario data and does not connect to sensors or dispatch infrastructure.
