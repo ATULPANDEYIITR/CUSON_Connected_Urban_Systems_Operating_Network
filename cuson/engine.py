@@ -255,7 +255,6 @@ def analyze_single_service_outages(scenario: Scenario) -> OutageAnalysisReport:
         )
         outage_scenario = Scenario(name=scenario.name, services=changed_services)
         outage_report = simulate(outage_scenario)
-        outage_by_id = {item.service_id: item for item in outage_report.services}
 
         downstream: list[DownstreamServiceImpact] = []
         for service in outage_report.services:

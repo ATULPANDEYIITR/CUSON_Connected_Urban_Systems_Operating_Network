@@ -32,7 +32,7 @@ def _parser() -> argparse.ArgumentParser:
     analysis.add_argument(
         "--analyze-outages",
         action="store_true",
-        help="rank one-at-a-time complete service outages by their downstream city-wide impact",
+        help="rank one-at-a-time service outages by total city-wide coverage loss and downstream impact",
     )
     parser.add_argument("--version", action="version", version="CUSON 1.0.0")
     return parser
