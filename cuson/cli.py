@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -24,6 +23,11 @@ def _parser() -> argparse.ArgumentParser:
         help="path to a CUSON scenario JSON file (default: scenarios/default.json)",
     )
     parser.add_argument("--format", choices=("text", "json"), default="text", help="report format")
+    parser.add_argument(
+        "--validate-only",
+        action="store_true",
+        help="validate the scenario and dependency graph without producing a simulation report",
+    )
     parser.add_argument("--version", action="version", version="CUSON 1.0.0")
     return parser
 
@@ -36,9 +40,14 @@ def main(argv: list[str] | None = None) -> int:
     except ScenarioError as exc:
         print(f"CUSON error: {exc}", file=sys.stderr)
         return 2
-    except (OSError, ValueError, TypeError, OverflowError) as exc:
+    except (OSError, ValueError, TypeError, OverflowError, RecursionError) as exc:
         print(f"CUSON error: {exc}", file=sys.stderr)
         return 2
+
+    if args.validate_only:
+        print(f"Scenario valid: {scenario.name} ({report.service_count} services).")
+        return 0
+
     output = render_json(report) if args.format == "json" else render_text(report)
     print(output)
     return 0
