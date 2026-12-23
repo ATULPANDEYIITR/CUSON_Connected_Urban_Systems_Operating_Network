@@ -2,59 +2,61 @@
 
 ## Current state
 
-- Current `main` head at this log update: `95e3ce4d9359c8121186887ce1306cbd307726f0`.
-- Latest application and documentation commit: `6fae8f892c554b430a6444a17a89f1bd6448d4ee`.
-- Latest CI-hardening commit: `694243a998cd8be9061bea87a618a7cd49b2dd14`.
-- The original repository state is preserved by branch `backup-before-agent`, which points to original commit `5aa51533f91df382203f5ae2cfe5b9460a2455d7`.
-- The local execution environment cannot resolve `github.com`; direct local clone commands were unavailable. GitHub Actions successfully checked out the repository into a fresh runner workspace and ran the build and test commands against the committed source.
+- Main branch contains the single-service outage sensitivity feature, tests, documentation, CI smoke checks, and a final cleanup.
+- Feature implementation commit: `56b93bd78a3dc69a3b24d4f5e09c7a4c70690c2a`.
+- Regression test commit: `83d4c1e394e17515d9feaf67db2fd25aac1a0601`.
+- Documentation commit: `53820d1cc9d733030462191888d26f65581329de`.
+- CI validation commit: `dbf6b0e4a31ee48b11d5009bb600ac7f69740149`.
+- Cleanup commit: `26b2eb6eddb2daf8cfd1cb1ef0a1fc4bff8166d2`.
+- The original repository state remains preserved by branch `backup-before-agent`, which points to original commit `5aa51533f91df382203f5ae2cfe5b9460a2455d7`.
 
 ## Completed
 
-- [x] Verified that the connected account has admin and push permissions and identified `main` as the default branch.
-- [x] Created and pushed `backup-before-agent` at the original main commit.
 - [x] Implemented the dependency-aware Python simulation engine, JSON scenario loader, CLI, and C++17 reference runner.
 - [x] Corrected cross-sector city coverage to use a priority-weighted average of service-level ratios rather than adding incompatible physical units.
-- [x] Added configurable priority weights and explicit unit labels. The simulator labels units but does not convert or perform dimensional analysis.
+- [x] Added configurable priority weights and explicit display unit labels. The simulator does not convert units or perform dimensional analysis.
 - [x] Added strict JSON parsing, duplicate-key rejection, finite-number validation, UTF-8 checks, display-name control-character checks, unknown-field rejection, a 1 MiB scenario limit, and a 250-service limit.
 - [x] Added `--validate-only` and a formal JSON Schema for scenario authoring.
 - [x] Added baseline, grid-disruption, water-disruption, and telecommunications-disruption scenarios.
-- [x] Added 29 Python unit and CLI tests covering validation, dependency cascades, weighted coverage, units, and sample scenarios.
-- [x] Built the C++17 application and passed both CTest smoke tests in the Python 3.10, 3.12, and 3.13 CI matrix.
-- [x] Verified Python/C++ baseline report parity for overall metrics, per-service coverage, availability, and unit labels.
-- [x] Verified a fresh GitHub Actions checkout of the repository, followed by the README-aligned Python tests, CMake configure/build, CTest, and CLI parity check.
-- [x] Pinned GitHub Actions dependencies to immutable commit SHAs and disabled persisted checkout credentials in CI.
-- [x] Added a concurrency group and a 10-minute job timeout.
-- [x] Verified final hosted workflow run `51229821128` on CI-hardening commit `694243a998cd8be9061bea87a618a7cd49b2dd14` completed successfully.
-- [x] Scanned repository text files for common credential patterns earlier in the implementation; no matches were reported.
+- [x] Added one-at-a-time complete service outage sensitivity analysis through `--analyze-outages`.
+- [x] The outage analysis ranks services by city-wide weighted coverage loss, includes downstream services whose effective availability or service coverage changes, and reports loss in percentage points.
+- [x] Added tests for cascading outage rank order, deterministic results, no mutation of the input scenario, and an already-unavailable service producing no additional modeled impact.
+- [x] Added JSON and text outage analysis reports and documented the limitations of this deterministic what-if method.
+- [x] Added a CI smoke check that validates outage report shape, contiguous ranks, unique service IDs, and 0-100 percentage-point bounds.
+- [x] Ran all 36 Python unit and integration tests successfully on Python 3.10, 3.12, and 3.13.
+- [x] Built the C++17 reference application and passed both CTest smoke tests in all three matrix jobs.
+- [x] Verified Python/C++ baseline metric and unit-label parity in the Python 3.12 job.
+- [x] Verified hosted workflow run `51231149360` completed successfully across all three matrix jobs.
+- [x] The CI run checked out the current repository on a fresh hosted runner and ran the documented test/build commands.
 
 ## Recent commits pushed to `main`
 
-- `63132d3` `fix: calculate city coverage across unlike service units`
-- `4f2406e` `feat: add strict scenario validation and safe JSON parsing`
-- `dfdefaf` `test: verify weighted coverage and strict scenario validation`
-- `036d462` `docs: explain weighted coverage and strict scenario contracts`
-- `fb60fde` `feat: label service capacities with explicit units`
-- `1b589b0` `docs: document service units and cross-language validation`
-- `53e1476` `feat: add water and telecom disruption scenarios`
-- `6fae8f8` `docs: describe multi-scenario library and regression coverage`
-- `694243a` `ci: pin actions and restrict checkout credentials`
-- `95e3ce4` `docs: record refinement results and CI security controls [skip ci]`
+- `56b93bd` `feat: analyze single-service outage cascade impact`
+- `83d4c1e` `test: verify single-service outage impact analysis`
+- `53820d1` `docs: explain single-service outage sensitivity analysis`
+- `dbf6b0e` `ci: validate outage sensitivity report in matrix`
+- `26b2eb6` `chore: tidy outage analysis implementation and plan [skip ci]`
 
-Earlier initialization, feature, test, CI, and documentation commits remain in the branch history.
+Earlier implementation, validation, CI security, and documentation commits remain in the branch history.
 
-## CI findings and corrections
+## CI verification
 
-- Workflow run `51229509039` failed on commit `53e147665ca756d21fd8eaf8627c2312336a3291` because two negative tests used escaped text instead of actual control characters and invalid bytes.
-- The fixtures were corrected to use `chr(10)`, `chr(27)`, and `bytes([255, 254])`.
-- The corrected source passed all 29 Python tests across Python 3.10, 3.12, and 3.13. C++ build, CTest, and cross-language parity also passed in workflow run `51229684327`.
-- The final CI-hardening commit passed all matrix jobs, C++ build/CTest, and cross-language parity in workflow run `51229821128`.
+Workflow run `51231149360` completed with conclusion `success` on feature/CI commit `dbf6b0e4a31ee48b11d5009bb600ac7f69740149`.
+
+- Python 3.10: 36 tests passed.
+- Python 3.12: 36 tests passed.
+- Python 3.13: 36 tests passed.
+- C++17 build: passed in all three matrix jobs.
+- CTest: 2/2 checks passed in all three matrix jobs.
+- Outage analysis report smoke check: seven cases validated in all three matrix jobs.
+- Python/C++ baseline parity: passed in the Python 3.12 job.
 
 ## Decisions and remaining external work
 
 - Python is the scenario-driven implementation and accepts user-authored JSON topologies. C++17 is a dependency-free reference implementation of the built-in baseline.
 - Scenario unit labels are descriptive only. Capacity and demand for a service must use the same unit. No automatic conversion is performed.
 - Priority weights are user-supplied modeling assumptions, not automatically inferred criticality scores.
-- Sample scenarios contain synthetic values and are not forecasts or actual city measurements.
+- Single-service outage analysis forces one service to zero availability at a time. It does not estimate probability, duration, recovery time, simultaneous-failure interactions, financial loss, or real-world risk.
+- Sample scenario values are synthetic and are not forecasts or actual city measurements.
 - Hosted deployment is not applicable to this offline CLI project. CI is the automated validation target.
 - [ ] Create an annotated backup tag and release tag. The available GitHub integration exposes ref reads and branch updates but no tag-creation operation. The original state remains preserved by `backup-before-agent`.
-- A manual local `git clone` could not be run from this isolated environment; the successful hosted CI checkout provides fresh-workspace verification of setup, build, and test commands.

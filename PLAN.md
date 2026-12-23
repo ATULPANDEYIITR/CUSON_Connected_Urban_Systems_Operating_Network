@@ -23,6 +23,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Document setup, usage, scenario schema, units, model assumptions, configuration, deployment, and troubleshooting.
 - [x] Verify a fresh hosted GitHub Actions checkout can execute the README-aligned Python tests, CMake configure/build, CTest, and CLI parity steps.
 - [x] Verify the final CI-hardening commit's workflow run 51229821128 completed successfully.
+- [x] Verify 36 Python tests on Python 3.10, 3.12, and 3.13, C++ build and CTest, and outage analysis report validation in workflow run 51231149360.
 - [ ] Create an annotated backup tag and release tag. The connected GitHub actions do not expose a tag-creation operation; the original state remains preserved in branch `backup-before-agent`.
 
 ## Prioritized milestones
@@ -31,7 +32,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 2. **Model integrity:** priority-weighted cross-sector coverage, explicit unit labels, strict parsing, bounded input, and JSON Schema. Complete.
 3. **Scenario coverage:** power, water, and telecom disruption examples with downstream cascade regression tests. Complete.
 4. **Resilience sensitivity:** one-at-a-time complete outage analysis, ranked impact reports, and downstream affected-service details. Implemented and covered by tests.
-5. **Quality gates:** Python tests on Python 3.10/3.12/3.13, C++ build, CTest, Python/C++ metric parity, and outage-report validation. CI matrix in progress for the latest feature.
+5. **Quality gates:** 36 Python tests on Python 3.10/3.12/3.13, C++ build, CTest, Python/C++ metric parity, and outage-report validation. Passed in hosted CI.
 6. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Passed in hosted CI.
 7. **External release operation:** actual Git tag creation remains blocked by the current connector capability set.
 
