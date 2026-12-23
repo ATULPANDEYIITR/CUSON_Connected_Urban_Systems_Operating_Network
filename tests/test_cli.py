@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -27,17 +28,36 @@ class CliTests(unittest.TestCase):
         report = json.loads(result.stdout)
         self.assertEqual(report["scenario"], "Connected city baseline")
         self.assertEqual(report["service_count"], 7)
+        self.assertEqual(report["coverage_method"], "priority_weighted_service_average")
 
     def test_custom_scenario_output(self):
         result = self.run_cli("--scenario", ROOT / "scenarios" / "grid-disruption.json", "--format", "json")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["scenario"], "Regional power disruption")
 
+    def test_validate_only(self):
+        result = self.run_cli("--validate-only")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Scenario valid: Connected city baseline (7 services).", result.stdout)
+        self.assertNotIn('"services"', result.stdout)
+
     def test_invalid_scenario_fails_cleanly(self):
         result = self.run_cli("--scenario", ROOT / "scenarios" / "missing.json")
         self.assertEqual(result.returncode, 2)
         self.assertIn("CUSON error:", result.stderr)
         self.assertEqual(result.stdout, "")
+
+    def test_unknown_scenario_fields_fail_cleanly(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "unknown.json"
+            source.write_text(
+                json.dumps({"name": "Unknown field", "services": [], "hidden": True}),
+                encoding="utf-8",
+            )
+            result = self.run_cli("--scenario", source)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("unsupported field", result.stderr)
+            self.assertEqual(result.stdout, "")
 
     def test_help_and_version(self):
         self.assertEqual(self.run_cli("--help").returncode, 0)

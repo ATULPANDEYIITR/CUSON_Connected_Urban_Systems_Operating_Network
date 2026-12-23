@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ATULPANDEYIITR/CUSON_Connected_Urban_Systems_Operating_Network/blob/main/schemas/scenario.schema.json",
+  "title": "CUSON scenario",
+  "description": "A connected urban infrastructure scenario used by the CUSON simulator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "services"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "services": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 250,
+      "items": {
+        "$ref": "#/$defs/service"
+      }
+    }
+  },
+  "$defs": {
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "sector", "capacity", "demand"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "sector": {
+          "type": "string",
+          "enum": [
+            "energy",
+            "water",
+            "transport",
+            "telecommunications",
+            "healthcare",
+            "waste",
+            "public_safety"
+          ]
+        },
+        "capacity": {
+          "type": "number",
+          "minimum": 0.000001
+        },
+        "demand": {
+          "type": "number",
+          "minimum": 0
+        },
+        "availability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 1
+        },
+        "priority_weight": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 100,
+          "default": 1,
+          "description": "Relative importance of this service in the city-wide weighted coverage score."
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dependency"
+          },
+          "default": []
+        }
+      }
+    },
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service_id"],
+      "properties": {
+        "service_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+        },
+        "minimum_availability": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "default": 0.8
+        }
+      }
+    }
+  }
+}
