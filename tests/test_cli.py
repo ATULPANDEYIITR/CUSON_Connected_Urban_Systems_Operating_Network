@@ -1,0 +1,50 @@
+"""CLI integration tests."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class CliTests(unittest.TestCase):
+    def run_cli(self, *args):
+        return subprocess.run(
+            [sys.executable, str(ROOT / "main.py"), *map(str, args)],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def test_default_json_output(self):
+        result = self.run_cli("--format", "json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["scenario"], "Connected city baseline")
+        self.assertEqual(report["service_count"], 7)
+
+    def test_custom_scenario_output(self):
+        result = self.run_cli("--scenario", ROOT / "scenarios" / "grid-disruption.json", "--format", "json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["scenario"], "Regional power disruption")
+
+    def test_invalid_scenario_fails_cleanly(self):
+        result = self.run_cli("--scenario", ROOT / "scenarios" / "missing.json")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("CUSON error:", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_help_and_version(self):
+        self.assertEqual(self.run_cli("--help").returncode, 0)
+        version = self.run_cli("--version")
+        self.assertEqual(version.returncode, 0)
+        self.assertIn("CUSON 1.0.0", version.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
