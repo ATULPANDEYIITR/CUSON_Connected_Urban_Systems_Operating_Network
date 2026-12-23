@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 from collections import deque
+from dataclasses import asdict, dataclass
+import math
 from typing import Any
 
 from .models import Scenario, ScenarioError
+
+
+COVERAGE_METHOD = "priority_weighted_service_average"
 
 
 @dataclass(frozen=True)
@@ -28,6 +32,7 @@ class ServiceResult:
     demand: float
     delivered: float
     demand_coverage: float
+    priority_weight: float
     status: str
     dependency_impacts: tuple[DependencyImpact, ...]
 
@@ -52,6 +57,7 @@ class SimulationReport:
             "service_count": self.service_count,
             "mean_availability": round(self.mean_availability, 6),
             "demand_coverage": round(self.demand_coverage, 6),
+            "coverage_method": COVERAGE_METHOD,
             "status": self.status,
             "services": [service.to_dict() for service in self.services],
         }
@@ -90,7 +96,7 @@ def _status(coverage: float) -> str:
 
 
 def simulate(scenario: Scenario) -> SimulationReport:
-    """Resolve dependency impacts in topological order and calculate delivered service."""
+    """Resolve dependency impacts and calculate a priority-weighted service score."""
     services = {service.service_id: service for service in scenario.services}
     order = _topological_order(scenario)
     effective: dict[str, float] = {}
@@ -124,20 +130,22 @@ def simulate(scenario: Scenario) -> SimulationReport:
             demand=service.demand,
             delivered=delivered,
             demand_coverage=coverage,
+            priority_weight=service.priority_weight,
             status=_status(coverage),
             dependency_impacts=tuple(impacts),
         )
 
     ordered_results = tuple(results[service_id] for service_id in order)
-    total_demand = sum(service.demand for service in scenario.services)
-    total_delivered = sum(result.delivered for result in ordered_results)
-    demand_coverage = 1.0 if total_demand == 0 else total_delivered / total_demand
-    mean_availability = sum(result.effective_availability for result in ordered_results) / len(ordered_results)
+    total_weight = math.fsum(result.priority_weight for result in ordered_results)
+    weighted_coverage = math.fsum(
+        result.demand_coverage * result.priority_weight for result in ordered_results
+    ) / total_weight
+    mean_availability = math.fsum(result.effective_availability for result in ordered_results) / len(ordered_results)
     return SimulationReport(
         scenario=scenario.name,
         services=ordered_results,
         service_count=len(ordered_results),
         mean_availability=mean_availability,
-        demand_coverage=demand_coverage,
-        status=_status(demand_coverage),
+        demand_coverage=weighted_coverage,
+        status=_status(weighted_coverage),
     )

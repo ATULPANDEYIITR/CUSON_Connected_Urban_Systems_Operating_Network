@@ -11,7 +11,7 @@
 struct Dependency { std::string id; double threshold; };
 struct Service {
     std::string id, name, sector;
-    double capacity, demand, availability;
+    double capacity, demand, availability, priority_weight;
     std::vector<Dependency> dependencies;
 };
 struct Result {
@@ -28,13 +28,13 @@ static std::string status_for(double value) {
 
 static std::vector<Service> default_services() {
     return {
-        {"power_grid", "Electric power grid", "energy", 1000, 820, 0.98, {}},
-        {"water_utility", "Water utility", "water", 900, 720, 0.97, {{"power_grid", 0.8}}},
-        {"telecom_network", "Telecommunications network", "telecommunications", 1200, 950, 0.99, {{"power_grid", 0.85}}},
-        {"healthcare_network", "Healthcare facilities", "healthcare", 600, 520, 0.99, {{"power_grid", 0.9}, {"water_utility", 0.85}, {"telecom_network", 0.8}}},
-        {"public_transport", "Public transport network", "transport", 1400, 1100, 0.96, {{"power_grid", 0.75}, {"telecom_network", 0.7}}},
-        {"waste_services", "Waste management", "waste", 500, 420, 0.95, {{"power_grid", 0.7}, {"water_utility", 0.7}}},
-        {"emergency_response", "Emergency response network", "public_safety", 450, 380, 0.99, {{"power_grid", 0.85}, {"telecom_network", 0.85}, {"public_transport", 0.75}}}
+        {"power_grid", "Electric power grid", "energy", 1000, 820, 0.98, 1.0, {}},
+        {"water_utility", "Water utility", "water", 900, 720, 0.97, 1.0, {{"power_grid", 0.8}}},
+        {"telecom_network", "Telecommunications network", "telecommunications", 1200, 950, 0.99, 1.0, {{"power_grid", 0.85}}},
+        {"healthcare_network", "Healthcare facilities", "healthcare", 600, 520, 0.99, 1.0, {{"power_grid", 0.9}, {"water_utility", 0.85}, {"telecom_network", 0.8}}},
+        {"public_transport", "Public transport network", "transport", 1400, 1100, 0.96, 1.0, {{"power_grid", 0.75}, {"telecom_network", 0.7}}},
+        {"waste_services", "Waste management", "waste", 500, 420, 0.95, 1.0, {{"power_grid", 0.7}, {"water_utility", 0.7}}},
+        {"emergency_response", "Emergency response network", "public_safety", 450, 380, 0.99, 1.0, {{"power_grid", 0.85}, {"telecom_network", 0.85}, {"public_transport", 0.75}}}
     };
 }
 
@@ -44,8 +44,9 @@ static std::vector<Result> simulate(const std::vector<Service>& services) {
         const auto& item = services[i];
         if (!indexes.emplace(item.id, i).second) throw std::runtime_error("duplicate service ID");
         if (!std::isfinite(item.capacity) || item.capacity <= 0 || !std::isfinite(item.demand) || item.demand < 0 ||
-            !std::isfinite(item.availability) || item.availability < 0 || item.availability > 1)
-            throw std::runtime_error("invalid capacity, demand, or availability");
+            !std::isfinite(item.availability) || item.availability < 0 || item.availability > 1 ||
+            !std::isfinite(item.priority_weight) || item.priority_weight < 0.01 || item.priority_weight > 100.0)
+            throw std::runtime_error("invalid capacity, demand, availability, or priority weight");
     }
     std::vector<std::size_t> degree(services.size(), 0);
     std::vector<std::vector<std::size_t>> consumers(services.size());
@@ -90,37 +91,39 @@ static std::vector<Result> simulate(const std::vector<Service>& services) {
 }
 
 static void print_report(const std::vector<Result>& results, bool json) {
-    double demand = 0, delivered = 0, availability = 0;
+    double weighted_coverage = 0.0, total_weight = 0.0, availability = 0.0;
     for (const auto& result : results) {
-        demand += result.service->demand;
-        delivered += result.delivered;
+        weighted_coverage += result.coverage * result.service->priority_weight;
+        total_weight += result.service->priority_weight;
         availability += result.availability;
     }
-    double coverage = demand == 0 ? 1.0 : delivered / demand;
+    double coverage = total_weight == 0 ? 1.0 : weighted_coverage / total_weight;
     double mean = results.empty() ? 0.0 : availability / results.size();
     if (json) {
         std::cout << std::fixed << std::setprecision(6)
                   << "{\n  \"scenario\": \"Connected city baseline\",\n  \"service_count\": " << results.size()
                   << ",\n  \"mean_availability\": " << mean << ",\n  \"demand_coverage\": " << coverage
-                  << ",\n  \"status\": \"" << status_for(coverage) << "\",\n  \"services\": [\n";
+                  << ",\n  \"coverage_method\": \"priority_weighted_service_average\","
+                  << "\n  \"status\": \"" << status_for(coverage) << "\",\n  \"services\": [\n";
         for (std::size_t i = 0; i < results.size(); ++i) {
             const auto& r = results[i]; const auto& s = *r.service;
             std::cout << "    {\"service_id\": \"" << s.id << "\", \"name\": \"" << s.name
                       << "\", \"sector\": \"" << s.sector << "\", \"effective_availability\": " << r.availability
                       << ", \"available_capacity\": " << r.available_capacity << ", \"demand\": " << s.demand
                       << ", \"delivered\": " << r.delivered << ", \"demand_coverage\": " << r.coverage
-                      << ", \"status\": \"" << r.status << "\"}"
+                      << ", \"priority_weight\": " << s.priority_weight << ", \"status\": \"" << r.status << "\"}"
                       << (i + 1 == results.size() ? "\n" : ",\n");
         }
         std::cout << "  ]\n}\n";
     } else {
         std::cout << "CUSON | Connected city baseline\nSystem status: " << status_for(coverage)
-                  << "\nDemand coverage: " << std::fixed << std::setprecision(1) << coverage * 100
+                  << "\nPriority-weighted service coverage: " << std::fixed << std::setprecision(1) << coverage * 100
                   << "%\nMean service availability: " << mean * 100 << "%\n\nService results:\n";
         for (const auto& result : results) {
             std::cout << "- " << result.service->name << " [" << result.service->sector << "]: "
                       << result.status << "; availability " << result.availability * 100
-                      << "%; delivered " << result.delivered << "/" << result.service->demand << "\n";
+                      << "%; coverage " << result.coverage * 100 << "%; priority weight "
+                      << result.service->priority_weight << "\n";
         }
     }
 }

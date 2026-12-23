@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 import math
 import re
+import unicodedata
 
 
 ALLOWED_SECTORS = frozenset(
@@ -40,6 +41,15 @@ def _identifier(value: Any, field: str) -> str:
     return value
 
 
+def _display_text(value: Any, field: str, maximum: int) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > maximum:
+        raise ScenarioError(f"{field} must be a non-empty string of at most {maximum} characters")
+    cleaned = value.strip()
+    if any(unicodedata.category(character) in {"Cc", "Cs"} for character in cleaned):
+        raise ScenarioError(f"{field} cannot contain control characters or unpaired surrogates")
+    return cleaned
+
+
 @dataclass(frozen=True)
 class Dependency:
     service_id: str
@@ -49,6 +59,10 @@ class Dependency:
     def from_dict(cls, raw: Any, field: str) -> "Dependency":
         if not isinstance(raw, dict):
             raise ScenarioError(f"{field} must be an object")
+        allowed = {"service_id", "minimum_availability"}
+        unknown = sorted(set(raw) - allowed)
+        if unknown:
+            raise ScenarioError(f"{field} contains unsupported field(s): {', '.join(unknown)}")
         service_id = _identifier(raw.get("service_id"), f"{field}.service_id")
         threshold = _number(raw.get("minimum_availability", 0.8), f"{field}.minimum_availability", minimum=0.01, maximum=1.0)
         return cls(service_id, threshold)
@@ -62,6 +76,7 @@ class UrbanService:
     capacity: float
     demand: float
     availability: float
+    priority_weight: float = 1.0
     dependencies: tuple[Dependency, ...] = ()
 
     @classmethod
@@ -69,10 +84,12 @@ class UrbanService:
         field = f"services[{index}]"
         if not isinstance(raw, dict):
             raise ScenarioError(f"{field} must be an object")
+        allowed = {"id", "name", "sector", "capacity", "demand", "availability", "priority_weight", "dependencies"}
+        unknown = sorted(set(raw) - allowed)
+        if unknown:
+            raise ScenarioError(f"{field} contains unsupported field(s): {', '.join(unknown)}")
         service_id = _identifier(raw.get("id"), f"{field}.id")
-        name = raw.get("name")
-        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 100:
-            raise ScenarioError(f"{field}.name must be a non-empty string of at most 100 characters")
+        name = _display_text(raw.get("name"), f"{field}.name", 100)
         sector = raw.get("sector")
         if not isinstance(sector, str) or sector not in ALLOWED_SECTORS:
             choices = ", ".join(sorted(ALLOWED_SECTORS))
@@ -80,6 +97,7 @@ class UrbanService:
         capacity = _number(raw.get("capacity"), f"{field}.capacity", minimum=0.000001)
         demand = _number(raw.get("demand"), f"{field}.demand", minimum=0.0)
         availability = _number(raw.get("availability", 1.0), f"{field}.availability", minimum=0.0, maximum=1.0)
+        priority_weight = _number(raw.get("priority_weight", 1.0), f"{field}.priority_weight", minimum=0.01, maximum=100.0)
         raw_dependencies = raw.get("dependencies", [])
         if not isinstance(raw_dependencies, list):
             raise ScenarioError(f"{field}.dependencies must be an array")
@@ -89,7 +107,7 @@ class UrbanService:
             raise ScenarioError(f"{field}.dependencies contains duplicate service IDs")
         if service_id in dependency_ids:
             raise ScenarioError(f"{field}.id cannot depend on itself")
-        return cls(service_id, name.strip(), sector, capacity, demand, availability, dependencies)
+        return cls(service_id, name, sector, capacity, demand, availability, priority_weight, dependencies)
 
 
 @dataclass(frozen=True)
@@ -101,9 +119,11 @@ class Scenario:
     def from_dict(cls, raw: Any) -> "Scenario":
         if not isinstance(raw, dict):
             raise ScenarioError("scenario root must be an object")
-        name = raw.get("name")
-        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 120:
-            raise ScenarioError("name must be a non-empty string of at most 120 characters")
+        allowed = {"name", "services"}
+        unknown = sorted(set(raw) - allowed)
+        if unknown:
+            raise ScenarioError(f"scenario contains unsupported field(s): {', '.join(unknown)}")
+        name = _display_text(raw.get("name"), "name", 120)
         raw_services = raw.get("services")
         if not isinstance(raw_services, list) or not raw_services:
             raise ScenarioError("services must be a non-empty array")
@@ -118,4 +138,4 @@ class Scenario:
             for dependency in service.dependencies:
                 if dependency.service_id not in known_ids:
                     raise ScenarioError(f"service '{service.service_id}' references unknown dependency '{dependency.service_id}'")
-        return cls(name.strip(), services)
+        return cls(name, services)
