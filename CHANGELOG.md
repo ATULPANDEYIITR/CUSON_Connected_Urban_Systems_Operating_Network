@@ -14,6 +14,7 @@ All notable changes to CUSON are recorded here.
 - Added water-shortage and telecommunications-outage scenarios to demonstrate additional dependency cascades.
 - Expanded validation and simulation tests and added Python/C++ baseline metric and unit parity to CI.
 - Expanded CI coverage to supported Python 3.10, 3.12, and 3.13 runtimes.
+- Pinned GitHub Actions to immutable commit SHAs, disabled persisted checkout credentials, and added workflow concurrency and timeout controls.
 
 ## 1.0.0 - 2026-12-23
 

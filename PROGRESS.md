@@ -2,45 +2,57 @@
 
 ## Current state
 
+- Latest application and documentation commit: `6fae8f892c554b430a6444a17a89f1bd6448d4ee`.
+- Latest CI-hardening commit: `694243a998cd8be9061bea87a618a7cd49b2dd14`.
 - The original repository state is preserved by branch `backup-before-agent`, which points to original commit `5aa51533f91df382203f5ae2cfe5b9460a2455d7`.
-- The repository was a five-file starter with a one-line README, an initialization-only Python script, an initialization-only C++ program, and a basic CMake target. There were no tests, workflows, issues, or pull requests.
-- The execution environment cannot resolve `github.com`; local `git clone` and fresh-clone verification were unavailable. Repository reads and writes used the authenticated GitHub integration, and local validation ran in a reconstructed working copy of the fetched and authored source.
+- The local execution environment cannot resolve `github.com`; direct local clone commands were unavailable. GitHub Actions successfully checked out the repository into a fresh runner workspace and ran the build and test commands against the committed source.
 
 ## Completed
 
 - [x] Verified that the connected account has admin and push permissions and identified `main` as the default branch.
 - [x] Created and pushed `backup-before-agent` at the original main commit.
-- [x] Defined the urban-infrastructure simulation purpose and documented model assumptions in `PLAN.md`.
-- [x] Implemented the dependency-aware Python simulation engine, JSON scenario loader, CLI, and baseline/disruption scenarios.
-- [x] Implemented the dependency-free C++17 reference simulator and CMake build.
-- [x] Added Python unit/CLI tests, CTest smoke tests, and GitHub Actions CI.
-- [x] Added setup, usage, configuration, architecture, deployment, troubleshooting, changelog, plan, and progress documentation.
-- [x] Ran 16 Python unit/integration tests successfully in Python 3.13.5.
-- [x] Built the C++17 application with GNU C++ 14.2.0 and passed both CTest smoke tests.
-- [x] Ran baseline and grid-disruption CLI examples; JSON output parsed successfully.
-- [x] Scanned 20 repository text files for common credential patterns; no matches found.
-- [x] Checked repository text files for trailing whitespace; none found.
-- [x] Verified hosted GitHub Actions run 51227668286 on commit `65cd096a53fc51eecc6ca86e68d6def916e00f42` completed with conclusion `success`.
-- [x] Verified the final application and documentation changes were pushed to `main`; latest pre-log head was `65cd096a53fc51eecc6ca86e68d6def916e00f42`.
+- [x] Implemented the dependency-aware Python simulation engine, JSON scenario loader, CLI, and C++17 reference runner.
+- [x] Corrected cross-sector city coverage to use a priority-weighted average of service-level ratios rather than adding incompatible physical units.
+- [x] Added configurable priority weights and explicit unit labels. The simulator labels units but does not convert or perform dimensional analysis.
+- [x] Added strict JSON parsing, duplicate-key rejection, finite-number validation, UTF-8 checks, display-name control-character checks, unknown-field rejection, a 1 MiB scenario limit, and a 250-service limit.
+- [x] Added `--validate-only` and a formal JSON Schema for scenario authoring.
+- [x] Added baseline, grid-disruption, water-disruption, and telecommunications-disruption scenarios.
+- [x] Added 29 Python unit and CLI tests covering validation, dependency cascades, weighted coverage, units, and sample scenarios.
+- [x] Built the C++17 application and passed both CTest smoke tests in the Python 3.10, 3.12, and 3.13 CI matrix.
+- [x] Verified Python/C++ baseline report parity for overall metrics, per-service coverage, availability, and unit labels.
+- [x] Verified the hosted workflow run `51229684327` on commit `6fae8f892c554b430a6444a17a89f1bd6448d4ee` completed successfully.
+- [x] Verified a fresh GitHub Actions checkout of the repository, followed by the README-aligned Python tests, CMake configure/build, CTest, and CLI parity check.
+- [x] Pinned GitHub Actions dependencies to immutable commit SHAs and disabled persisted checkout credentials in CI.
+- [x] Added a concurrency group and a 10-minute job timeout.
+- [x] Scanned repository text files for common credential patterns earlier in the implementation; no matches were reported.
 
-## Commits pushed to `main`
+## Recent commits pushed to `main`
 
-- `b0a26ba` `feat: implement connected urban service simulation`
-- `d00c6db` `test: cover scenario validation and simulation behavior`
-- `b956009` `ci: add Python and C++ validation workflow`
-- `65cd096` `docs: document CUSON setup and simulation model`
-- A final progress-log update records hosted CI success and remaining blockers.
+- `63132d3` `fix: calculate city coverage across unlike service units`
+- `4f2406e` `feat: add strict scenario validation and safe JSON parsing`
+- `dfdefaf` `test: verify weighted coverage and strict scenario validation`
+- `036d462` `docs: explain weighted coverage and strict scenario contracts`
+- `fb60fde` `feat: label service capacities with explicit units`
+- `1b589b0` `docs: document service units and cross-language validation`
+- `53e1476` `feat: add water and telecom disruption scenarios`
+- `6fae8f8` `docs: describe multi-scenario library and regression coverage`
+- `694243a` `ci: pin actions and restrict checkout credentials`
 
-## Decisions
+Earlier initialization, feature, test, CI, and documentation commits remain in the branch history.
 
-- Python is the scenario-driven implementation and accepts user-authored JSON topologies.
-- C++17 retains the repository's existing C++ entry point as a self-contained reference simulation with text and JSON output.
-- No external runtime dependencies, hosted database, secrets, paid services, or live infrastructure integration are required.
-- The GitHub connector supports file/tree/commit writes but does not expose a tag-creation operation. The original state is preserved by the backup branch; no unsupported ref operation was attempted.
+## CI findings and corrections
+
+- Workflow run `51229509039` failed on commit `53e147665ca756d21fd8eaf8627c2312336a3291` because two new negative tests used escaped text instead of actual control characters and invalid bytes.
+- The fixtures were corrected to use `chr(10)`, `chr(27)`, and `bytes([255, 254])`.
+- The corrected source passed all 29 Python tests across Python 3.10, 3.12, and 3.13. C++ build, CTest, and cross-language parity also passed in workflow run `51229684327`.
+- The final CI-only security commit `694243a998cd8be9061bea87a618a7cd49b2dd14` triggered workflow run `51229821128`. At the time of this update, that run is queued; its result is not yet verified.
+
+## Decisions and remaining external work
+
+- Python is the scenario-driven implementation and accepts user-authored JSON topologies. C++17 is a dependency-free reference implementation of the built-in baseline.
+- Scenario unit labels are descriptive only. Capacity and demand for a service must use the same unit. No automatic conversion is performed.
+- Priority weights are user-supplied modeling assumptions, not automatically inferred criticality scores.
+- Sample scenarios contain synthetic values and are not forecasts or actual city measurements.
 - Hosted deployment is not applicable to this offline CLI project. CI is the automated validation target.
-
-## Remaining external work
-
-- [ ] Fresh-clone and README-only verification: blocked because this environment cannot resolve `github.com`. The code and tests were instead validated in a reconstructed local working copy.
-- [ ] Annotated backup tag and release tag: blocked because the connected GitHub action set has no tag-creation operation. The backup branch exists and preserves the original commit.
-- No application feature, local test, or hosted CI failure remains known.
+- [ ] Create an annotated backup tag and release tag. The available GitHub integration exposes ref reads and branch updates but no tag-creation operation. The original state remains preserved by `backup-before-agent`.
+- A manual local `git clone` could not be run from this isolated environment; the successful hosted CI checkout provides fresh-workspace verification of the repository's setup and build commands.

@@ -17,9 +17,11 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Provide Python CLI text and JSON output, validation-only mode, useful errors, and non-zero exit codes.
 - [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric and unit labels.
 - [x] Add unit, CLI integration, and C++ smoke tests.
-- [x] Add automated CI for multiple supported Python versions, C++ build, CTest, and cross-language metric parity.
+- [x] Add automated CI for Python 3.10, 3.12, and 3.13; C++ build; CTest; and cross-language metric parity.
+- [x] Pin third-party GitHub Actions by immutable commit SHA, disable persisted checkout credentials, and apply a timeout/concurrency policy.
 - [x] Document setup, usage, scenario schema, units, model assumptions, configuration, deployment, and troubleshooting.
-- [ ] Verify a fresh clone from GitHub and README-only setup. The execution environment cannot make outbound GitHub connections; verify from a network-enabled runner.
+- [x] Verify a fresh hosted GitHub Actions checkout can execute the README-aligned Python tests, CMake configure/build, CTest, and CLI parity steps.
+- [ ] Verify the final CI-only hardening commit's workflow run. Run 51229821128 is queued; a successful result has not yet been observed.
 - [ ] Create an annotated backup tag and release tag. The connected GitHub actions do not expose a tag-creation operation; the original state remains preserved in branch `backup-before-agent`.
 
 ## Prioritized milestones
@@ -27,9 +29,9 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 1. **Core simulation:** validated scenario models, dependency graph evaluation, scenarios, and C++ reference runner. Complete.
 2. **Model integrity:** priority-weighted cross-sector coverage, explicit unit labels, strict parsing, bounded input, and JSON Schema. Complete.
 3. **Scenario coverage:** power, water, and telecom disruption examples with downstream cascade regression tests. Complete.
-4. **Quality gates:** Python tests, CTest smoke checks, and Python/C++ metric parity in CI. Committed; latest hosted run pending.
-5. **Operations documentation:** setup, scenario authoring, unit conventions, model limits, changelog, plan, and progress log. Complete.
-6. **External release verification:** fresh-clone execution and Git tags remain blocked by the current runtime and connector capabilities.
+4. **Quality gates:** 29 Python tests on Python 3.10/3.12/3.13, C++ build, CTest, and Python/C++ metric parity. Passed on commit `6fae8f8`.
+5. **CI security:** immutable action references and least-privilege checkout. Committed; final workflow run pending.
+6. **External release operation:** actual Git tag creation remains blocked by the current connector capability set.
 
 ## Model assumptions
 
