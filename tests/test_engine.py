@@ -1,4 +1,4 @@
-"""Unit tests for CUSON validation and cascade calculations."""
+"""Unit tests for CUSON validation, simulation, and outage analysis."""
 
 from __future__ import annotations
 
@@ -7,7 +7,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cuson.engine import COVERAGE_METHOD, simulate
+from cuson.engine import (
+    COVERAGE_METHOD,
+    OUTAGE_ANALYSIS_METHOD,
+    analyze_single_service_outages,
+    simulate,
+)
 from cuson.io import MAX_SCENARIO_BYTES, load_scenario
 from cuson.models import Scenario, ScenarioError
 
@@ -213,6 +218,60 @@ class SimulationTests(unittest.TestCase):
         disrupted = simulate(load_scenario(ROOT / "scenarios" / "grid-disruption.json"))
         self.assertGreater(baseline.demand_coverage, disrupted.demand_coverage)
         self.assertLess(disrupted.mean_availability, baseline.mean_availability)
+
+
+class OutageAnalysisTests(unittest.TestCase):
+    def _chain_scenario(self):
+        return Scenario.from_dict({
+            "name": "Chain network",
+            "services": [
+                {"id": "power", "name": "Power", "sector": "energy", "capacity": 100, "demand": 100},
+                {"id": "water", "name": "Water", "sector": "water", "capacity": 100, "demand": 100,
+                 "dependencies": [{"service_id": "power", "minimum_availability": 1.0}]},
+                {"id": "hospital", "name": "Hospital", "sector": "healthcare", "capacity": 100, "demand": 100,
+                 "dependencies": [{"service_id": "water", "minimum_availability": 1.0}]},
+                {"id": "transit", "name": "Transit", "sector": "transport", "capacity": 100, "demand": 100},
+            ],
+        })
+
+    def test_ranks_outages_by_city_coverage_loss_and_downstream_effects(self):
+        report = analyze_single_service_outages(self._chain_scenario())
+        self.assertEqual(report.to_dict()["analysis_method"], OUTAGE_ANALYSIS_METHOD)
+        self.assertAlmostEqual(report.baseline_city_coverage, 1.0)
+        self.assertEqual(report.results[0].outage_service_id, "power")
+        self.assertAlmostEqual(report.results[0].city_coverage_loss_percentage_points, 75.0)
+        self.assertEqual(
+            {item.service_id for item in report.results[0].downstream_affected_services},
+            {"water", "hospital"},
+        )
+        self.assertEqual(report.results[1].outage_service_id, "water")
+        self.assertAlmostEqual(report.results[1].city_coverage_loss_percentage_points, 50.0)
+
+    def test_outage_analysis_does_not_mutate_input_scenario(self):
+        scenario = self._chain_scenario()
+        original = tuple(service.availability for service in scenario.services)
+        analyze_single_service_outages(scenario)
+        self.assertEqual(tuple(service.availability for service in scenario.services), original)
+
+    def test_already_unavailable_service_has_zero_additional_impact(self):
+        scenario = Scenario.from_dict({
+            "name": "Existing outage",
+            "services": [
+                {"id": "power", "name": "Power", "sector": "energy", "capacity": 100, "demand": 100, "availability": 0.0},
+                {"id": "water", "name": "Water", "sector": "water", "capacity": 100, "demand": 100,
+                 "dependencies": [{"service_id": "power", "minimum_availability": 1.0}]},
+            ],
+        })
+        report = analyze_single_service_outages(scenario)
+        power_result = next(item for item in report.results if item.outage_service_id == "power")
+        self.assertAlmostEqual(power_result.city_coverage_loss_percentage_points, 0.0)
+        self.assertEqual(power_result.downstream_affected_count, 0)
+
+    def test_analysis_order_is_deterministic(self):
+        scenario = self._chain_scenario()
+        first = analyze_single_service_outages(scenario).to_dict()
+        second = analyze_single_service_outages(scenario).to_dict()
+        self.assertEqual(first, second)
 
 
 if __name__ == "__main__":

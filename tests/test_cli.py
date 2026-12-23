@@ -49,6 +49,27 @@ class CliTests(unittest.TestCase):
         self.assertIn("Scenario valid: Connected city baseline (7 services).", result.stdout)
         self.assertNotIn('"services"', result.stdout)
 
+    def test_outage_analysis_json(self):
+        result = self.run_cli("--analyze-outages", "--format", "json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["analysis_method"], "single_service_complete_outage")
+        self.assertEqual(report["service_count"], 7)
+        self.assertEqual(len(report["results"]), 7)
+        self.assertEqual(report["results"][0]["rank"], 1)
+        self.assertIn("downstream_affected_services", report["results"][0])
+
+    def test_outage_analysis_text(self):
+        result = self.run_cli("--analyze-outages")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Single-service outage analysis", result.stdout)
+        self.assertIn("not an outage probability or forecast", result.stdout)
+
+    def test_analysis_modes_are_mutually_exclusive(self):
+        result = self.run_cli("--validate-only", "--analyze-outages")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("not allowed with argument", result.stderr)
+
     def test_invalid_scenario_fails_cleanly(self):
         result = self.run_cli("--scenario", ROOT / "scenarios" / "missing.json")
         self.assertEqual(result.returncode, 2)
