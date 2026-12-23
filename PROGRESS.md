@@ -2,6 +2,7 @@
 
 ## Current state
 
+- Current `main` head at this log update: `95e3ce4d9359c8121186887ce1306cbd307726f0`.
 - Latest application and documentation commit: `6fae8f892c554b430a6444a17a89f1bd6448d4ee`.
 - Latest CI-hardening commit: `694243a998cd8be9061bea87a618a7cd49b2dd14`.
 - The original repository state is preserved by branch `backup-before-agent`, which points to original commit `5aa51533f91df382203f5ae2cfe5b9460a2455d7`.
@@ -20,10 +21,10 @@
 - [x] Added 29 Python unit and CLI tests covering validation, dependency cascades, weighted coverage, units, and sample scenarios.
 - [x] Built the C++17 application and passed both CTest smoke tests in the Python 3.10, 3.12, and 3.13 CI matrix.
 - [x] Verified Python/C++ baseline report parity for overall metrics, per-service coverage, availability, and unit labels.
-- [x] Verified the hosted workflow run `51229684327` on commit `6fae8f892c554b430a6444a17a89f1bd6448d4ee` completed successfully.
 - [x] Verified a fresh GitHub Actions checkout of the repository, followed by the README-aligned Python tests, CMake configure/build, CTest, and CLI parity check.
 - [x] Pinned GitHub Actions dependencies to immutable commit SHAs and disabled persisted checkout credentials in CI.
 - [x] Added a concurrency group and a 10-minute job timeout.
+- [x] Verified final hosted workflow run `51229821128` on CI-hardening commit `694243a998cd8be9061bea87a618a7cd49b2dd14` completed successfully.
 - [x] Scanned repository text files for common credential patterns earlier in the implementation; no matches were reported.
 
 ## Recent commits pushed to `main`
@@ -37,15 +38,16 @@
 - `53e1476` `feat: add water and telecom disruption scenarios`
 - `6fae8f8` `docs: describe multi-scenario library and regression coverage`
 - `694243a` `ci: pin actions and restrict checkout credentials`
+- `95e3ce4` `docs: record refinement results and CI security controls [skip ci]`
 
 Earlier initialization, feature, test, CI, and documentation commits remain in the branch history.
 
 ## CI findings and corrections
 
-- Workflow run `51229509039` failed on commit `53e147665ca756d21fd8eaf8627c2312336a3291` because two new negative tests used escaped text instead of actual control characters and invalid bytes.
+- Workflow run `51229509039` failed on commit `53e147665ca756d21fd8eaf8627c2312336a3291` because two negative tests used escaped text instead of actual control characters and invalid bytes.
 - The fixtures were corrected to use `chr(10)`, `chr(27)`, and `bytes([255, 254])`.
 - The corrected source passed all 29 Python tests across Python 3.10, 3.12, and 3.13. C++ build, CTest, and cross-language parity also passed in workflow run `51229684327`.
-- The final CI-only security commit `694243a998cd8be9061bea87a618a7cd49b2dd14` triggered workflow run `51229821128`. At the time of this update, that run is queued; its result is not yet verified.
+- The final CI-hardening commit passed all matrix jobs, C++ build/CTest, and cross-language parity in workflow run `51229821128`.
 
 ## Decisions and remaining external work
 
@@ -55,4 +57,4 @@ Earlier initialization, feature, test, CI, and documentation commits remain in t
 - Sample scenarios contain synthetic values and are not forecasts or actual city measurements.
 - Hosted deployment is not applicable to this offline CLI project. CI is the automated validation target.
 - [ ] Create an annotated backup tag and release tag. The available GitHub integration exposes ref reads and branch updates but no tag-creation operation. The original state remains preserved by `backup-before-agent`.
-- A manual local `git clone` could not be run from this isolated environment; the successful hosted CI checkout provides fresh-workspace verification of the repository's setup and build commands.
+- A manual local `git clone` could not be run from this isolated environment; the successful hosted CI checkout provides fresh-workspace verification of setup, build, and test commands.

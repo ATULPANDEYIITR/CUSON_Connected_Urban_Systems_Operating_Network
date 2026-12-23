@@ -21,7 +21,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Pin third-party GitHub Actions by immutable commit SHA, disable persisted checkout credentials, and apply a timeout/concurrency policy.
 - [x] Document setup, usage, scenario schema, units, model assumptions, configuration, deployment, and troubleshooting.
 - [x] Verify a fresh hosted GitHub Actions checkout can execute the README-aligned Python tests, CMake configure/build, CTest, and CLI parity steps.
-- [ ] Verify the final CI-only hardening commit's workflow run. Run 51229821128 is queued; a successful result has not yet been observed.
+- [x] Verify the final CI-hardening commit's workflow run 51229821128 completed successfully.
 - [ ] Create an annotated backup tag and release tag. The connected GitHub actions do not expose a tag-creation operation; the original state remains preserved in branch `backup-before-agent`.
 
 ## Prioritized milestones
@@ -29,8 +29,8 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 1. **Core simulation:** validated scenario models, dependency graph evaluation, scenarios, and C++ reference runner. Complete.
 2. **Model integrity:** priority-weighted cross-sector coverage, explicit unit labels, strict parsing, bounded input, and JSON Schema. Complete.
 3. **Scenario coverage:** power, water, and telecom disruption examples with downstream cascade regression tests. Complete.
-4. **Quality gates:** 29 Python tests on Python 3.10/3.12/3.13, C++ build, CTest, and Python/C++ metric parity. Passed on commit `6fae8f8`.
-5. **CI security:** immutable action references and least-privilege checkout. Committed; final workflow run pending.
+4. **Quality gates:** 29 Python tests on Python 3.10/3.12/3.13, C++ build, CTest, and Python/C++ metric parity. Passed.
+5. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Passed in hosted CI.
 6. **External release operation:** actual Git tag creation remains blocked by the current connector capability set.
 
 ## Model assumptions
