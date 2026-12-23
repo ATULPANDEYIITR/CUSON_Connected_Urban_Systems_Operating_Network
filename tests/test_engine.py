@@ -168,12 +168,14 @@ class SimulationTests(unittest.TestCase):
 
     def test_coverage_averages_service_ratios_not_incompatible_units(self):
         payload = {"name": "Mixed units", "services": [
-            {"id": "power", "name": "Power", "sector": "energy", "capacity": 50, "demand": 100, "availability": 1.0},
-            {"id": "water", "name": "Water", "sector": "water", "capacity": 10000, "demand": 10000, "availability": 1.0},
+            {"id": "power", "name": "Power", "sector": "energy", "capacity": 50, "demand": 100, "availability": 1.0, "unit": "MW"},
+            {"id": "water", "name": "Water", "sector": "water", "capacity": 10000, "demand": 10000, "availability": 1.0, "unit": "ML/day"},
         ]}
         report = simulate(Scenario.from_dict(payload))
         self.assertAlmostEqual(report.demand_coverage, 0.75)
         self.assertEqual(report.to_dict()["coverage_method"], COVERAGE_METHOD)
+        self.assertEqual(report.services[0].unit, "MW")
+        self.assertEqual(report.services[1].unit, "ML/day")
 
     def test_priority_weights_change_aggregate_score(self):
         payload = {"name": "Weighted services", "services": [

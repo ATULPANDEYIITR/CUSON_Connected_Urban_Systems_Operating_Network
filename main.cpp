@@ -10,7 +10,7 @@
 
 struct Dependency { std::string id; double threshold; };
 struct Service {
-    std::string id, name, sector;
+    std::string id, name, sector, unit;
     double capacity, demand, availability, priority_weight;
     std::vector<Dependency> dependencies;
 };
@@ -28,13 +28,13 @@ static std::string status_for(double value) {
 
 static std::vector<Service> default_services() {
     return {
-        {"power_grid", "Electric power grid", "energy", 1000, 820, 0.98, 1.0, {}},
-        {"water_utility", "Water utility", "water", 900, 720, 0.97, 1.0, {{"power_grid", 0.8}}},
-        {"telecom_network", "Telecommunications network", "telecommunications", 1200, 950, 0.99, 1.0, {{"power_grid", 0.85}}},
-        {"healthcare_network", "Healthcare facilities", "healthcare", 600, 520, 0.99, 1.0, {{"power_grid", 0.9}, {"water_utility", 0.85}, {"telecom_network", 0.8}}},
-        {"public_transport", "Public transport network", "transport", 1400, 1100, 0.96, 1.0, {{"power_grid", 0.75}, {"telecom_network", 0.7}}},
-        {"waste_services", "Waste management", "waste", 500, 420, 0.95, 1.0, {{"power_grid", 0.7}, {"water_utility", 0.7}}},
-        {"emergency_response", "Emergency response network", "public_safety", 450, 380, 0.99, 1.0, {{"power_grid", 0.85}, {"telecom_network", 0.85}, {"public_transport", 0.75}}}
+        {"power_grid", "Electric power grid", "energy", "MW", 1000, 820, 0.98, 1.0, {}},
+        {"water_utility", "Water utility", "water", "ML/day", 900, 720, 0.97, 1.0, {{"power_grid", 0.8}}},
+        {"telecom_network", "Telecommunications network", "telecommunications", "Gbps", 1200, 950, 0.99, 1.0, {{"power_grid", 0.85}}},
+        {"healthcare_network", "Healthcare facilities", "healthcare", "beds", 600, 520, 0.99, 1.0, {{"power_grid", 0.9}, {"water_utility", 0.85}, {"telecom_network", 0.8}}},
+        {"public_transport", "Public transport network", "transport", "passenger-trips/day", 1400, 1100, 0.96, 1.0, {{"power_grid", 0.75}, {"telecom_network", 0.7}}},
+        {"waste_services", "Waste management", "waste", "tonnes/day", 500, 420, 0.95, 1.0, {{"power_grid", 0.7}, {"water_utility", 0.7}}},
+        {"emergency_response", "Emergency response network", "public_safety", "response-teams", 450, 380, 0.99, 1.0, {{"power_grid", 0.85}, {"telecom_network", 0.85}, {"public_transport", 0.75}}}
     };
 }
 
@@ -54,7 +54,7 @@ static std::vector<Result> simulate(const std::vector<Service>& services) {
         for (const auto& dependency : services[i].dependencies) {
             auto found = indexes.find(dependency.id);
             if (found == indexes.end()) throw std::runtime_error("unknown dependency: " + dependency.id);
-            if (!std::isfinite(dependency.threshold) || dependency.threshold <= 0 || dependency.threshold > 1)
+            if (!std::isfinite(dependency.threshold) || dependency.threshold < 0.01 || dependency.threshold > 1)
                 throw std::runtime_error("invalid dependency threshold");
             ++degree[i];
             consumers[found->second].push_back(i);
@@ -108,7 +108,8 @@ static void print_report(const std::vector<Result>& results, bool json) {
         for (std::size_t i = 0; i < results.size(); ++i) {
             const auto& r = results[i]; const auto& s = *r.service;
             std::cout << "    {\"service_id\": \"" << s.id << "\", \"name\": \"" << s.name
-                      << "\", \"sector\": \"" << s.sector << "\", \"effective_availability\": " << r.availability
+                      << "\", \"sector\": \"" << s.sector << "\", \"unit\": \"" << s.unit
+                      << "\", \"effective_availability\": " << r.availability
                       << ", \"available_capacity\": " << r.available_capacity << ", \"demand\": " << s.demand
                       << ", \"delivered\": " << r.delivered << ", \"demand_coverage\": " << r.coverage
                       << ", \"priority_weight\": " << s.priority_weight << ", \"status\": \"" << r.status << "\"}"
@@ -122,8 +123,9 @@ static void print_report(const std::vector<Result>& results, bool json) {
         for (const auto& result : results) {
             std::cout << "- " << result.service->name << " [" << result.service->sector << "]: "
                       << result.status << "; availability " << result.availability * 100
-                      << "%; coverage " << result.coverage * 100 << "%; priority weight "
-                      << result.service->priority_weight << "\n";
+                      << "%; coverage " << result.coverage * 100 << "%; delivered "
+                      << result.delivered << "/" << result.service->demand << " " << result.service->unit
+                      << "; priority weight " << result.service->priority_weight << "\n";
         }
     }
 }

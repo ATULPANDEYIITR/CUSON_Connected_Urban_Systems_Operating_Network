@@ -76,6 +76,7 @@ class UrbanService:
     capacity: float
     demand: float
     availability: float
+    unit: str = "units"
     priority_weight: float = 1.0
     dependencies: tuple[Dependency, ...] = ()
 
@@ -84,7 +85,7 @@ class UrbanService:
         field = f"services[{index}]"
         if not isinstance(raw, dict):
             raise ScenarioError(f"{field} must be an object")
-        allowed = {"id", "name", "sector", "capacity", "demand", "availability", "priority_weight", "dependencies"}
+        allowed = {"id", "name", "sector", "capacity", "demand", "availability", "unit", "priority_weight", "dependencies"}
         unknown = sorted(set(raw) - allowed)
         if unknown:
             raise ScenarioError(f"{field} contains unsupported field(s): {', '.join(unknown)}")
@@ -97,6 +98,7 @@ class UrbanService:
         capacity = _number(raw.get("capacity"), f"{field}.capacity", minimum=0.000001)
         demand = _number(raw.get("demand"), f"{field}.demand", minimum=0.0)
         availability = _number(raw.get("availability", 1.0), f"{field}.availability", minimum=0.0, maximum=1.0)
+        unit = _display_text(raw.get("unit", "units"), f"{field}.unit", 24)
         priority_weight = _number(raw.get("priority_weight", 1.0), f"{field}.priority_weight", minimum=0.01, maximum=100.0)
         raw_dependencies = raw.get("dependencies", [])
         if not isinstance(raw_dependencies, list):
@@ -107,7 +109,7 @@ class UrbanService:
             raise ScenarioError(f"{field}.dependencies contains duplicate service IDs")
         if service_id in dependency_ids:
             raise ScenarioError(f"{field}.id cannot depend on itself")
-        return cls(service_id, name, sector, capacity, demand, availability, priority_weight, dependencies)
+        return cls(service_id, name, sector, capacity, demand, availability, unit, priority_weight, dependencies)
 
 
 @dataclass(frozen=True)

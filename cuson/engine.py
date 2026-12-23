@@ -26,6 +26,7 @@ class ServiceResult:
     service_id: str
     name: str
     sector: str
+    unit: str
     base_availability: float
     effective_availability: float
     available_capacity: float
@@ -124,6 +125,7 @@ def simulate(scenario: Scenario) -> SimulationReport:
             service_id=service.service_id,
             name=service.name,
             sector=service.sector,
+            unit=service.unit,
             base_availability=service.availability,
             effective_availability=availability,
             available_capacity=available_capacity,
