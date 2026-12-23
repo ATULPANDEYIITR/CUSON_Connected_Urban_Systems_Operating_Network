@@ -2,30 +2,33 @@
 
 ## Purpose
 
-CUSON (Connected Urban Systems Operating Network) models how essential city services depend on one another. It calculates available service capacity, demand coverage, and downstream impacts when an upstream service is degraded. The implementation is deterministic and runs locally without external services.
+CUSON (Connected Urban Systems Operating Network) models how essential city services depend on one another. It calculates service-level capacity coverage and downstream impacts when an upstream service is degraded. The implementation is deterministic and runs locally without external services.
 
 ## Definition of done
 
 - [x] Provide a documented domain model for urban services and directed service dependencies.
-- [x] Validate scenario structure, identifiers, sectors, numeric ranges, dependency references, duplicate dependencies, and cycles.
+- [x] Validate scenario structure, identifiers, sectors, numeric ranges, supported fields, dependency references, duplicate dependencies, and cycles.
+- [x] Reject duplicate JSON keys, non-standard numeric constants, malformed UTF-8, control characters in display names, and oversized scenario files.
 - [x] Calculate dependency cascades in a deterministic topological order.
-- [x] Report per-service availability, available capacity, demand delivered, demand coverage, and health status.
+- [x] Report per-service availability, available capacity, delivered demand, service coverage, priority weight, and health status.
+- [x] Calculate city-wide coverage as a configurable priority-weighted average of service coverage ratios, avoiding sums across incompatible physical units.
+- [x] Provide a machine-readable JSON Schema for scenario authoring.
 - [x] Provide baseline and grid-disruption scenario files.
-- [x] Provide Python CLI text and JSON output with useful error messages and non-zero exit codes.
-- [x] Keep a dependency-free C++17 reference simulation buildable with CMake.
+- [x] Provide Python CLI text and JSON output, validation-only mode, useful errors, and non-zero exit codes.
+- [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric.
 - [x] Add unit, CLI integration, and C++ smoke tests.
-- [x] Add automated CI for Python tests, C++ build, and CTest.
+- [x] Add automated CI for multiple supported Python versions, C++ build, CTest, and cross-language metric parity.
 - [x] Document setup, usage, scenario schema, model assumptions, configuration, deployment, and troubleshooting.
 - [ ] Verify a fresh clone from GitHub and README-only setup. The execution environment cannot make outbound GitHub connections; verify from a network-enabled runner.
-- [x] Verify the hosted GitHub Actions run reports success before considering a release. Run 51227668286 passed on commit 65cd096a53fc51eecc6ca86e68d6def916e00f42.
-- [ ] Create an annotated backup tag and release tag. The connected GitHub actions do not expose a tag-creation operation; the original state is preserved in backup branch `backup-before-agent`.
+- [ ] Create an annotated backup tag and release tag. The connected GitHub actions do not expose a tag-creation operation; the original state remains preserved in branch `backup-before-agent`.
 
 ## Prioritized milestones
 
-1. **Core simulation:** implement validated scenario models, dependency graph evaluation, sample scenarios, and the C++ reference runner. Complete.
-2. **Quality gates:** add Python validation/integration tests, CTest smoke tests, and CI workflow. Local checks and hosted CI complete.
-3. **Operations documentation:** complete README, changelog, environment example, and progress log. Complete.
-4. **Release verification:** fresh-clone README-only execution and Git tag creation remain blocked by the current execution environment and connector capabilities.
+1. **Core simulation:** validated scenario models, dependency graph evaluation, scenarios, and C++ reference runner. Complete.
+2. **Model integrity:** priority-weighted cross-sector coverage, strict parsing, bounded input, and JSON Schema. Complete.
+3. **Quality gates:** Python tests, CTest smoke checks, and Python/C++ metric parity in CI. Committed; hosted run pending.
+4. **Operations documentation:** setup, scenario authoring, model limits, changelog, plan, and progress log. Complete.
+5. **External release verification:** fresh-clone execution and Git tags remain blocked by the current runtime and connector capabilities.
 
 ## Model assumptions
 
@@ -33,6 +36,10 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - A dependency specifies the minimum upstream availability needed for full downstream operation.
 - If upstream availability is below that threshold, downstream availability is multiplied by `upstream / threshold`; multiple dependency effects multiply.
 - Available capacity is `capacity * effective_availability`.
-- Delivered service is the lesser of demand and available capacity. Demand coverage is 1.0 for a service with zero demand.
-- Aggregate demand coverage is total delivered demand divided by total demand. Status thresholds are healthy (at least 90%), degraded (at least 60% and below 90%), and critical (below 60%).
+- Delivered service is the lesser of demand and available capacity. A zero-demand service has 100% coverage.
+- A service's coverage is delivered service divided by its own demand. City-wide coverage is the priority-weighted average of these service ratios, so quantities with different physical units are not added.
+- `priority_weight` is between 0.01 and 100.0 and defaults to 1.0. It is a user-supplied modeling assumption, not an automatically inferred criticality score.
+- Mean effective availability is reported separately from weighted service coverage.
+- Status thresholds are healthy (at least 90%), degraded (at least 60% and below 90%), and critical (below 60%) using the weighted service coverage score.
+- Scenario JSON is limited to 1 MiB and 250 services. Unsupported properties, duplicate keys, and control characters in display names are rejected.
 - The tool is a planning aid, not a live city control system, operational forecast, or safety-certified system. It uses user-supplied scenario data and does not connect to sensors or dispatch infrastructure.

@@ -1,17 +1,20 @@
 # CUSON: Connected Urban Systems Operating Network
 
-CUSON is a local, dependency-aware simulation of connected urban infrastructure. It models essential city services, the services they depend on, available capacity, demand coverage, and cascading effects when an upstream service is degraded.
+CUSON is an offline, dependency-aware simulator for connected urban infrastructure. It models essential city services, their dependencies, available capacity, service-level coverage, and cascading effects when an upstream service is degraded.
 
-The Python implementation accepts scenario JSON files and produces text or machine-readable JSON reports. A C++17 reference application provides a dependency-free built-in city simulation. Neither implementation connects to live sensors, control systems, or dispatch networks.
+The Python implementation accepts scenario JSON files and produces text or machine-readable JSON reports. A C++17 reference application provides the built-in connected-city baseline. Neither implementation connects to live sensors, control systems, or dispatch networks.
 
 ## Capabilities
 
 - Model energy, water, transport, telecommunications, healthcare, waste, and public-safety services.
-- Define service capacities, demand, baseline availability, and upstream dependencies.
-- Validate scenario data, dependency references, duplicate IDs, numeric boundaries, and circular dependencies.
+- Define service capacities, demand, baseline availability, priority weights, and upstream dependencies.
+- Validate scenario structure, supported fields, identifiers, sectors, numeric boundaries, dependency references, duplicate IDs, and dependency cycles.
+- Reject duplicate JSON keys, non-standard numeric constants, invalid UTF-8, control characters in display names, and scenario files larger than 1 MiB.
 - Propagate dependency degradation in deterministic topological order.
-- Calculate effective availability, available capacity, delivered service, demand coverage, and service status.
+- Calculate effective availability, available capacity, delivered service, service-level demand coverage, and health status.
+- Calculate a city-wide priority-weighted service coverage score without adding quantities that use different physical units.
 - Compare a connected-city baseline with a regional power disruption scenario.
+- Validate scenarios without running a report using `--validate-only`.
 - Export a stable JSON report for further analysis or integration.
 - Run locally with Python's standard library or build the C++17 reference application with CMake.
 
@@ -44,6 +47,13 @@ python main.py --format json
 python main.py --scenario scenarios/grid-disruption.json --format json
 ```
 
+Validate the scenario and dependency graph without printing a simulation report:
+
+```bash
+python main.py --validate-only
+python main.py --scenario scenarios/grid-disruption.json --validate-only
+```
+
 Show command options or the application version:
 
 ```bash
@@ -55,6 +65,7 @@ On Windows PowerShell, use `py` instead of `python` when that is how Python is i
 
 ```powershell
 py main.py --format json
+py main.py --validate-only
 ```
 
 ### C++ reference simulator
@@ -75,11 +86,11 @@ Run the reference simulation:
 
 On Windows, the executable is normally `build/Release/cuson.exe` for multi-configuration generators or `build/cuson.exe` for single-configuration generators.
 
-The C++ executable demonstrates the built-in baseline dependency model. Scenario-file parsing and custom scenario authoring are currently provided by the Python application.
+The C++ executable demonstrates the built-in baseline dependency model. Scenario-file parsing, validation, and custom scenario authoring are currently provided by the Python application. Both implementations use the same baseline service data and weighted-coverage formula.
 
 ## Scenario format
 
-A scenario is a UTF-8 JSON object with a name and a non-empty `services` array. Each service has a unique ID, display name, supported sector, positive capacity, non-negative demand, optional availability, and optional dependencies.
+A scenario is a UTF-8 JSON object with a name and a non-empty `services` array. Each service requires a unique ID, display name, supported sector, positive capacity, and non-negative demand. Availability, priority weight, and dependencies are optional.
 
 ```json
 {
@@ -91,7 +102,8 @@ A scenario is a UTF-8 JSON object with a name and a non-empty `services` array. 
       "sector": "energy",
       "capacity": 1000,
       "demand": 800,
-      "availability": 0.55
+      "availability": 0.55,
+      "priority_weight": 1.5
     },
     {
       "id": "water_utility",
@@ -100,6 +112,7 @@ A scenario is a UTF-8 JSON object with a name and a non-empty `services` array. 
       "capacity": 700,
       "demand": 600,
       "availability": 0.98,
+      "priority_weight": 2.0,
       "dependencies": [
         {
           "service_id": "power_grid",
@@ -111,9 +124,11 @@ A scenario is a UTF-8 JSON object with a name and a non-empty `services` array. 
 }
 ```
 
-Supported sectors are `energy`, `water`, `transport`, `telecommunications`, `healthcare`, `waste`, and `public_safety`. Service IDs must start with a lowercase letter and contain only lowercase letters, digits, underscores, or hyphens. IDs are limited to 32 characters. Service names are limited to 100 characters; scenario names are limited to 120 characters. A scenario can contain at most 250 services.
+The complete machine-readable schema is [schemas/scenario.schema.json](schemas/scenario.schema.json). The application enforces additional relational checks that JSON Schema alone cannot express, including unique service IDs, valid dependency references, no repeated dependencies, and an acyclic dependency graph.
 
-Each dependency's `service_id` must refer to a different service in the same scenario. `minimum_availability` must be greater than 0 and at most 1. Cycles are rejected because a dependency graph must have a valid evaluation order.
+Supported sectors are `energy`, `water`, `transport`, `telecommunications`, `healthcare`, `waste`, and `public_safety`. Service IDs must start with a lowercase letter and contain only lowercase letters, digits, underscores, or hyphens. IDs are limited to 32 characters. Service names are limited to 100 characters; scenario names are limited to 120 characters. A scenario can contain at most 250 services and the JSON file cannot exceed 1 MiB.
+
+Each dependency's `service_id` must refer to a different service in the same scenario. `minimum_availability` must be between 0.01 and 1.0. `priority_weight` must be between 0.01 and 100.0. Unknown fields are rejected so a misspelled configuration value cannot silently go unused.
 
 ## Simulation model
 
@@ -123,21 +138,31 @@ CUSON evaluates upstream services before downstream services. Independent servic
 
 The downstream effective availability is its own availability multiplied by all dependency multipliers. Available capacity is capacity multiplied by effective availability. Delivered service is the smaller of demand and available capacity.
 
-Demand coverage is delivered service divided by demand. A zero-demand service is treated as fully covered. Aggregate demand coverage is total delivered service divided by total demand.
+For each service, demand coverage is:
 
-Status thresholds:
+`service coverage = delivered service / service demand`
 
-| Status | Demand coverage |
+A zero-demand service is treated as fully covered. The city-wide `demand_coverage` report field is the priority-weighted average of the individual service coverage ratios:
+
+`city coverage = sum(service coverage * priority weight) / sum(priority weights)`
+
+This avoids adding electricity, water, passenger trips, and other quantities that have different physical units. The default priority weight is 1.0 for every service, giving each service equal influence. Scenario authors can set a higher weight for services that should have greater influence on the planning score. Weights are explicit modeling assumptions and should be justified for each study.
+
+The report also includes the unweighted mean effective availability. It is a separate reliability indicator and is not the same as service coverage.
+
+Status thresholds use the city-wide weighted coverage score:
+
+| Status | Weighted service coverage |
 | --- | ---: |
 | Healthy | 90% or higher |
 | Degraded | 60% to below 90% |
 | Critical | Below 60% |
 
-These formulas are transparent planning assumptions, not calibrated engineering models. Adjust scenario values and thresholds to match the intended study. Results depend entirely on the supplied scenario data.
+These formulas are transparent planning assumptions, not calibrated engineering models. Adjust scenario values, priorities, and thresholds to match the intended study. Results depend entirely on the supplied scenario data.
 
 ## Report fields
 
-The Python JSON report includes the scenario name, service count, average effective availability, aggregate demand coverage, overall status, and ordered per-service results. Each service result includes its base and effective availability, available capacity, demand, delivered amount, coverage, status, and the multiplier from each dependency.
+The Python JSON report includes the scenario name, service count, mean effective availability, weighted city-wide demand coverage, the coverage method identifier, overall status, and ordered per-service results. Each service result includes its base and effective availability, available capacity, demand, delivered amount, individual coverage, priority weight, status, and the multiplier from each dependency.
 
 The command exits with code `0` on success and code `2` for invalid input or scenario loading errors. Error messages are written to standard error; a failed run does not emit a partial report.
 
@@ -149,11 +174,13 @@ The command exits with code `0` on success and code `2` for invalid input or sce
 ├── cuson/
 │   ├── cli.py                   # Python command-line interface
 │   ├── engine.py                # graph evaluation and report calculations
-│   ├── io.py                    # JSON input and report formatting
+│   ├── io.py                    # bounded JSON input and report formatting
 │   └── models.py                # domain types and validation
 ├── scenarios/
 │   ├── default.json             # connected-city baseline
 │   └── grid-disruption.json     # power disruption scenario
+├── schemas/
+│   └── scenario.schema.json     # JSON Schema for scenario authoring
 ├── tests/
 │   ├── test_cli.py              # command-line integration tests
 │   └── test_engine.py           # validation and simulation unit tests
@@ -180,11 +207,11 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-GitHub Actions runs the Python test suite, configures and builds the C++ application, and executes CTest for pushes and pull requests targeting `main`.
+GitHub Actions tests Python 3.10, 3.12, and 3.13, builds the C++ application, runs CTest, and compares the Python and C++ baseline coverage metrics on pushes and pull requests targeting `main`.
 
 ## Configuration
 
-No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH` and select output with `--format text` or `--format json`.
+No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and optionally use `--validate-only` to check inputs and graph structure before simulation.
 
 `requirements.txt` is intentionally package-free because all runtime and test functionality uses the Python standard library.
 
@@ -192,13 +219,16 @@ No environment variables are required. `.env.example` documents that the applica
 
 CUSON is a command-line planning and analysis tool. It is designed to run on a workstation, in a controlled batch job, or inside a CI runner. No web server or infrastructure deployment is included because the repository has no live data ingestion, control-plane, or hosted-service requirement. For repeatable use, version the scenario JSON alongside the analysis and retain the generated JSON report with the study record.
 
-Do not connect the simulator directly to operational controls or use its output as the sole basis for real-world emergency, health, transport, utility, or public-safety decisions. Validate assumptions and data quality with qualified domain owners before using results in planning.
+Do not connect the simulator directly to operational controls or use its output as the sole basis for real-world emergency, health, transport, utility, or public-safety decisions. Validate assumptions, priority weights, and data quality with qualified domain owners before using results in planning.
 
 ## Troubleshooting
 
 - **`python` is not found:** use `py` on Windows or install Python 3.10+ and ensure it is on `PATH`.
 - **Scenario file cannot be read:** check the path, permissions, and UTF-8 encoding. Relative paths are resolved from the current working directory.
 - **Invalid JSON:** validate commas, quotes, braces, and numeric values. The error includes the line and column where parsing failed.
+- **Duplicate JSON key:** remove the repeated property; duplicate keys are rejected instead of silently choosing one value.
+- **Scenario size limit:** keep the UTF-8 JSON file at or below 1 MiB and use no more than 250 services.
+- **Unknown field:** check spelling against [the scenario schema](schemas/scenario.schema.json). Unknown properties are rejected.
 - **Unknown dependency:** ensure every dependency `service_id` exactly matches a service `id` in the same scenario.
 - **Dependency cycle:** remove at least one edge so every service can be evaluated after its dependencies.
 - **CMake cannot find a compiler:** install a C++17 compiler and verify that CMake can locate it.

@@ -89,7 +89,7 @@
         },
         "minimum_availability": {
           "type": "number",
-          "exclusiveMinimum": 0,
+          "minimum": 0.01,
           "maximum": 1,
           "default": 0.8
         }

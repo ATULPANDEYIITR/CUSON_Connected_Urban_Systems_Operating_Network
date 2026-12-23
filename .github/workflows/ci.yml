@@ -11,8 +11,12 @@ permissions:
 
 jobs:
   test:
-    name: Python and C++ validation
+    name: Python ${{ matrix.python-version }} and C++ validation
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -20,7 +24,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
 
       - name: Run Python tests
         run: python -m unittest discover -s tests -v
@@ -33,3 +37,49 @@ jobs:
 
       - name: Run C++ smoke tests
         run: ctest --test-dir build --output-on-failure
+
+      - name: Verify Python and C++ baseline parity
+        if: matrix.python-version == '3.12'
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+
+          python_report = json.loads(
+              subprocess.check_output(
+                  [sys.executable, "main.py", "--format", "json"],
+                  text=True,
+              )
+          )
+          cpp_report = json.loads(
+              subprocess.check_output(["./build/cuson", "--json"], text=True)
+          )
+
+          for field in ("service_count", "status", "coverage_method"):
+              if python_report[field] != cpp_report[field]:
+                  raise SystemExit(f"Python/C++ mismatch for {field}")
+
+          for field in ("demand_coverage", "mean_availability"):
+              if abs(python_report[field] - cpp_report[field]) > 1e-6:
+                  raise SystemExit(f"Python/C++ mismatch for {field}")
+
+          python_services = {
+              item["service_id"]: item for item in python_report["services"]
+          }
+          cpp_services = {
+              item["service_id"]: item for item in cpp_report["services"]
+          }
+          if python_services.keys() != cpp_services.keys():
+              raise SystemExit("Python/C++ service IDs do not match")
+
+          for service_id, python_item in python_services.items():
+              cpp_item = cpp_services[service_id]
+              for field in ("demand_coverage", "effective_availability"):
+                  if abs(python_item[field] - cpp_item[field]) > 1e-6:
+                      raise SystemExit(
+                          f"Python/C++ mismatch for {service_id}.{field}"
+                      )
+
+          print("Python and C++ baseline metrics agree.")
+          PY

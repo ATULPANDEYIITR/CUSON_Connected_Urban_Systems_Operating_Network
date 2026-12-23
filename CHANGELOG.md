@@ -2,6 +2,18 @@
 
 All notable changes to CUSON are recorded here.
 
+## Unreleased
+
+### Improved
+
+- Replaced cross-sector raw-demand aggregation with priority-weighted averaging of service-level coverage, avoiding invalid addition of unlike physical units.
+- Added configurable per-service priority weights and reported the coverage calculation method.
+- Added strict JSON parsing, duplicate-key rejection, a 1 MiB input limit, UTF-8 validation, and display-name control-character checks.
+- Added `--validate-only` for checking scenario and dependency graph validity without printing a simulation report.
+- Added a JSON Schema for scenario authoring.
+- Expanded validation and simulation tests and added Python/C++ baseline metric parity to CI.
+- Expanded CI coverage to supported Python 3.10, 3.12, and 3.13 runtimes.
+
 ## 1.0.0 - 2026-12-23
 
 ### Added
