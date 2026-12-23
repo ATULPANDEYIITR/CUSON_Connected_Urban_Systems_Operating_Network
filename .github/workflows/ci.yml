@@ -75,11 +75,13 @@ jobs:
 
           for service_id, python_item in python_services.items():
               cpp_item = cpp_services[service_id]
+              if python_item["unit"] != cpp_item["unit"]:
+                  raise SystemExit(f"Python/C++ mismatch for {service_id}.unit")
               for field in ("demand_coverage", "effective_availability"):
                   if abs(python_item[field] - cpp_item[field]) > 1e-6:
                       raise SystemExit(
                           f"Python/C++ mismatch for {service_id}.{field}"
                       )
 
-          print("Python and C++ baseline metrics agree.")
+          print("Python and C++ baseline metrics and units agree.")
           PY

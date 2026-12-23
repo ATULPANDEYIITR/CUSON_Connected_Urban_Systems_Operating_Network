@@ -10,24 +10,24 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Validate scenario structure, identifiers, sectors, numeric ranges, supported fields, dependency references, duplicate dependencies, and cycles.
 - [x] Reject duplicate JSON keys, non-standard numeric constants, malformed UTF-8, control characters in display names, and oversized scenario files.
 - [x] Calculate dependency cascades in a deterministic topological order.
-- [x] Report per-service availability, available capacity, delivered demand, service coverage, priority weight, and health status.
+- [x] Report per-service availability, available capacity, delivered demand, unit labels, service coverage, priority weight, and health status.
 - [x] Calculate city-wide coverage as a configurable priority-weighted average of service coverage ratios, avoiding sums across incompatible physical units.
 - [x] Provide a machine-readable JSON Schema for scenario authoring.
-- [x] Provide baseline and grid-disruption scenario files.
+- [x] Provide baseline and grid-disruption scenario files with explicit descriptive units.
 - [x] Provide Python CLI text and JSON output, validation-only mode, useful errors, and non-zero exit codes.
-- [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric.
+- [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric and unit labels.
 - [x] Add unit, CLI integration, and C++ smoke tests.
 - [x] Add automated CI for multiple supported Python versions, C++ build, CTest, and cross-language metric parity.
-- [x] Document setup, usage, scenario schema, model assumptions, configuration, deployment, and troubleshooting.
+- [x] Document setup, usage, scenario schema, units, model assumptions, configuration, deployment, and troubleshooting.
 - [ ] Verify a fresh clone from GitHub and README-only setup. The execution environment cannot make outbound GitHub connections; verify from a network-enabled runner.
 - [ ] Create an annotated backup tag and release tag. The connected GitHub actions do not expose a tag-creation operation; the original state remains preserved in branch `backup-before-agent`.
 
 ## Prioritized milestones
 
 1. **Core simulation:** validated scenario models, dependency graph evaluation, scenarios, and C++ reference runner. Complete.
-2. **Model integrity:** priority-weighted cross-sector coverage, strict parsing, bounded input, and JSON Schema. Complete.
-3. **Quality gates:** Python tests, CTest smoke checks, and Python/C++ metric parity in CI. Committed; hosted run pending.
-4. **Operations documentation:** setup, scenario authoring, model limits, changelog, plan, and progress log. Complete.
+2. **Model integrity:** priority-weighted cross-sector coverage, explicit unit labels, strict parsing, bounded input, and JSON Schema. Complete.
+3. **Quality gates:** Python tests, CTest smoke checks, and Python/C++ metric parity in CI. Committed; final hosted run pending.
+4. **Operations documentation:** setup, scenario authoring, unit conventions, model limits, changelog, plan, and progress log. Complete.
 5. **External release verification:** fresh-clone execution and Git tags remain blocked by the current runtime and connector capabilities.
 
 ## Model assumptions
@@ -37,6 +37,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - If upstream availability is below that threshold, downstream availability is multiplied by `upstream / threshold`; multiple dependency effects multiply.
 - Available capacity is `capacity * effective_availability`.
 - Delivered service is the lesser of demand and available capacity. A zero-demand service has 100% coverage.
+- `unit` is a display label. Capacity, demand, and delivered values for a service must use the same unit; the simulator does not convert or validate physical dimensions.
 - A service's coverage is delivered service divided by its own demand. City-wide coverage is the priority-weighted average of these service ratios, so quantities with different physical units are not added.
 - `priority_weight` is between 0.01 and 100.0 and defaults to 1.0. It is a user-supplied modeling assumption, not an automatically inferred criticality score.
 - Mean effective availability is reported separately from weighted service coverage.

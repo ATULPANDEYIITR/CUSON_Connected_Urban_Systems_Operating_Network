@@ -48,6 +48,13 @@
             "public_safety"
           ]
         },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "default": "units",
+          "description": "Display label only. Capacity, demand, and delivered values for this service must use the same unit."
+        },
         "capacity": {
           "type": "number",
           "minimum": 0.000001

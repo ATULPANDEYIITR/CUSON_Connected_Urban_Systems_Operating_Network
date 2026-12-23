@@ -7,7 +7,7 @@ The Python implementation accepts scenario JSON files and produces text or machi
 ## Capabilities
 
 - Model energy, water, transport, telecommunications, healthcare, waste, and public-safety services.
-- Define service capacities, demand, baseline availability, priority weights, and upstream dependencies.
+- Define service capacities, demand, display units, baseline availability, priority weights, and upstream dependencies.
 - Validate scenario structure, supported fields, identifiers, sectors, numeric boundaries, dependency references, duplicate IDs, and dependency cycles.
 - Reject duplicate JSON keys, non-standard numeric constants, invalid UTF-8, control characters in display names, and scenario files larger than 1 MiB.
 - Propagate dependency degradation in deterministic topological order.
@@ -90,7 +90,7 @@ The C++ executable demonstrates the built-in baseline dependency model. Scenario
 
 ## Scenario format
 
-A scenario is a UTF-8 JSON object with a name and a non-empty `services` array. Each service requires a unique ID, display name, supported sector, positive capacity, and non-negative demand. Availability, priority weight, and dependencies are optional.
+A scenario is a UTF-8 JSON object with a name and a non-empty `services` array. Each service requires a unique ID, display name, supported sector, positive capacity, and non-negative demand. Availability, unit, priority weight, and dependencies are optional.
 
 ```json
 {
@@ -100,6 +100,7 @@ A scenario is a UTF-8 JSON object with a name and a non-empty `services` array. 
       "id": "power_grid",
       "name": "Electric power grid",
       "sector": "energy",
+      "unit": "MW",
       "capacity": 1000,
       "demand": 800,
       "availability": 0.55,
@@ -109,6 +110,7 @@ A scenario is a UTF-8 JSON object with a name and a non-empty `services` array. 
       "id": "water_utility",
       "name": "Water utility",
       "sector": "water",
+      "unit": "ML/day",
       "capacity": 700,
       "demand": 600,
       "availability": 0.98,
@@ -124,9 +126,11 @@ A scenario is a UTF-8 JSON object with a name and a non-empty `services` array. 
 }
 ```
 
+The `unit` property is a display label, such as `MW`, `ML/day`, `beds`, or `tonnes/day`. Capacity, demand, and delivered values for one service must use the same unit. CUSON does not convert units or check dimensional consistency, so scenario authors must supply compatible values.
+
 The complete machine-readable schema is [schemas/scenario.schema.json](schemas/scenario.schema.json). The application enforces additional relational checks that JSON Schema alone cannot express, including unique service IDs, valid dependency references, no repeated dependencies, and an acyclic dependency graph.
 
-Supported sectors are `energy`, `water`, `transport`, `telecommunications`, `healthcare`, `waste`, and `public_safety`. Service IDs must start with a lowercase letter and contain only lowercase letters, digits, underscores, or hyphens. IDs are limited to 32 characters. Service names are limited to 100 characters; scenario names are limited to 120 characters. A scenario can contain at most 250 services and the JSON file cannot exceed 1 MiB.
+Supported sectors are `energy`, `water`, `transport`, `telecommunications`, `healthcare`, `waste`, and `public_safety`. Service IDs must start with a lowercase letter and contain only lowercase letters, digits, underscores, or hyphens. IDs are limited to 32 characters. Service names are limited to 100 characters, unit labels to 24 characters, and scenario names to 120 characters. A scenario can contain at most 250 services and the JSON file cannot exceed 1 MiB.
 
 Each dependency's `service_id` must refer to a different service in the same scenario. `minimum_availability` must be between 0.01 and 1.0. `priority_weight` must be between 0.01 and 100.0. Unknown fields are rejected so a misspelled configuration value cannot silently go unused.
 
@@ -158,11 +162,11 @@ Status thresholds use the city-wide weighted coverage score:
 | Degraded | 60% to below 90% |
 | Critical | Below 60% |
 
-These formulas are transparent planning assumptions, not calibrated engineering models. Adjust scenario values, priorities, and thresholds to match the intended study. Results depend entirely on the supplied scenario data.
+These formulas are transparent planning assumptions, not calibrated engineering models. Adjust scenario values, units, priorities, and thresholds to match the intended study. Results depend entirely on the supplied scenario data.
 
 ## Report fields
 
-The Python JSON report includes the scenario name, service count, mean effective availability, weighted city-wide demand coverage, the coverage method identifier, overall status, and ordered per-service results. Each service result includes its base and effective availability, available capacity, demand, delivered amount, individual coverage, priority weight, status, and the multiplier from each dependency.
+The Python JSON report includes the scenario name, service count, mean effective availability, weighted city-wide demand coverage, the coverage method identifier, overall status, and ordered per-service results. Each service result includes its base and effective availability, available capacity, demand, delivered amount, unit label, individual coverage, priority weight, status, and the multiplier from each dependency.
 
 The command exits with code `0` on success and code `2` for invalid input or scenario loading errors. Error messages are written to standard error; a failed run does not emit a partial report.
 
@@ -219,7 +223,7 @@ No environment variables are required. `.env.example` documents that the applica
 
 CUSON is a command-line planning and analysis tool. It is designed to run on a workstation, in a controlled batch job, or inside a CI runner. No web server or infrastructure deployment is included because the repository has no live data ingestion, control-plane, or hosted-service requirement. For repeatable use, version the scenario JSON alongside the analysis and retain the generated JSON report with the study record.
 
-Do not connect the simulator directly to operational controls or use its output as the sole basis for real-world emergency, health, transport, utility, or public-safety decisions. Validate assumptions, priority weights, and data quality with qualified domain owners before using results in planning.
+Do not connect the simulator directly to operational controls or use its output as the sole basis for real-world emergency, health, transport, utility, or public-safety decisions. Validate assumptions, unit consistency, priority weights, and data quality with qualified domain owners before using results in planning.
 
 ## Troubleshooting
 
