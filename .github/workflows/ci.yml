@@ -45,6 +45,34 @@ jobs:
       - name: Run C++ smoke tests
         run: ctest --test-dir build --output-on-failure
 
+      - name: Verify outage analysis report
+        run: |
+          python main.py --analyze-outages --format json > build/outage-analysis.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(
+              Path("build/outage-analysis.json").read_text(encoding="utf-8")
+          )
+          results = report["results"]
+          if report["analysis_method"] != "single_service_complete_outage":
+              raise SystemExit("Unexpected outage analysis method")
+          if report["service_count"] != len(results) or not results:
+              raise SystemExit("Outage analysis result count is inconsistent")
+          if [item["rank"] for item in results] != list(range(1, len(results) + 1)):
+              raise SystemExit("Outage analysis ranks are not contiguous")
+          ids = [item["outage_service_id"] for item in results]
+          if len(ids) != len(set(ids)):
+              raise SystemExit("Duplicate outage service IDs in report")
+          losses = [item["city_coverage_loss_percentage_points"] for item in results]
+          if any(loss < 0 or loss > 100 for loss in losses):
+              raise SystemExit("Outage analysis loss is outside 0-100 percentage points")
+          if losses != sorted(losses, reverse=True):
+              raise SystemExit("Outage results are not ranked by coverage loss")
+          print(f"Validated {len(results)} single-service outage cases.")
+          PY
+
       - name: Verify Python and C++ baseline parity
         if: matrix.python-version == '3.12'
         run: |
