@@ -113,6 +113,7 @@ class CliTests(unittest.TestCase):
                     "id": "power", "name": "Power", "sector": "energy",
                     "capacity": 10, "demand": 10, "availability": 0.5,
                     "repair_crews_required": 2,
+                    "repair_duration_hours": 3,
                 }],
             }), encoding="utf-8")
             result = self.run_cli("--scenario", source, "--plan-recovery", "--crews", "1")

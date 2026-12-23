@@ -8,7 +8,7 @@ All notable changes to CUSON are recorded here.
 
 - Added one-at-a-time complete service outage sensitivity analysis with city-wide coverage loss and downstream impact rankings.
 - Added deterministic dependency-aware recovery scheduling with crew limits, repair durations, prerequisite checks, and modeled coverage-gain ranking.
-- Added repair metadata validation, recovery-plan JSON/text reports, CLI options, and CI schedule-integrity checks.
+- Added repair metadata validation, recovery-plan JSON/text reports, CLI options, and CI schedule-integrity checks. A repair task is created only when repair duration is explicitly configured.
 - Added JSON and text output for outage analysis through the `--analyze-outages` command-line option.
 - Added regression tests for cascading outages, deterministic ranking, zero incremental impact from an already unavailable service, and input immutability.
 

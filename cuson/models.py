@@ -79,7 +79,7 @@ class UrbanService:
     unit: str = "units"
     priority_weight: float = 1.0
     dependencies: tuple[Dependency, ...] = ()
-    repair_duration_hours: float = 1.0
+    repair_duration_hours: float | None = None
     repair_crews_required: int = 1
 
     @classmethod
@@ -106,10 +106,21 @@ class UrbanService:
         if not isinstance(raw_dependencies, list):
             raise ScenarioError(f"{field}.dependencies must be an array")
         dependencies = tuple(Dependency.from_dict(item, f"{field}.dependencies[{dep_index}]") for dep_index, item in enumerate(raw_dependencies))
-        repair_duration_hours = _number(raw.get("repair_duration_hours", 1.0), f"{field}.repair_duration_hours", minimum=0.01, maximum=720.0)
+        repair_duration_hours = None
+        if "repair_duration_hours" in raw:
+            repair_duration_hours = _number(
+                raw["repair_duration_hours"],
+                f"{field}.repair_duration_hours",
+                minimum=0.01,
+                maximum=720.0,
+            )
         repair_crews_required = raw.get("repair_crews_required", 1)
         if isinstance(repair_crews_required, bool) or not isinstance(repair_crews_required, int) or not 1 <= repair_crews_required <= 20:
             raise ScenarioError(f"{field}.repair_crews_required must be an integer between 1 and 20")
+        if "repair_crews_required" in raw and repair_duration_hours is None:
+            raise ScenarioError(
+                f"{field}.repair_crews_required requires repair_duration_hours"
+            )
         dependency_ids = [dependency.service_id for dependency in dependencies]
         if len(dependency_ids) != len(set(dependency_ids)):
             raise ScenarioError(f"{field}.dependencies contains duplicate service IDs")

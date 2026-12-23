@@ -80,15 +80,14 @@
           "type": "number",
           "minimum": 0.01,
           "maximum": 720,
-          "default": 1,
-          "description": "Assumed duration to restore this service to full independent availability, in hours."
+          "description": "Optional assumed duration to restore this service to full independent availability, in hours. A repair task is created only when this field is supplied."
         },
         "repair_crews_required": {
           "type": "integer",
           "minimum": 1,
           "maximum": 20,
           "default": 1,
-          "description": "Number of abstract repair crews required concurrently for this service restoration."
+          "description": "Number of abstract repair crews required concurrently for this service restoration; valid only when repair_duration_hours is supplied."
         },
         "dependencies": {
           "type": "array",

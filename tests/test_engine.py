@@ -351,6 +351,7 @@ class RecoveryPlanningTests(unittest.TestCase):
                 "id": "power", "name": "Power", "sector": "energy",
                 "capacity": 10, "demand": 10, "availability": 0.0,
                 "repair_crews_required": 2,
+                "repair_duration_hours": 2,
             }],
         })
         with self.assertRaisesRegex(ScenarioError, "requires 2 repair crews"):
@@ -362,6 +363,40 @@ class RecoveryPlanningTests(unittest.TestCase):
             with self.subTest(crews=invalid):
                 with self.assertRaisesRegex(ScenarioError, "crews must be an integer"):
                     plan_recovery(scenario, crews=invalid)
+
+    def test_dependency_must_be_effectively_restored_before_dependent_repair(self):
+        scenario = Scenario.from_dict({
+            "name": "Effective dependency gate",
+            "services": [
+                {"id": "power", "name": "Power", "sector": "energy",
+                 "capacity": 100, "demand": 100, "availability": 0.5,
+                 "repair_duration_hours": 2},
+                {"id": "relay", "name": "Relay", "sector": "telecommunications",
+                 "capacity": 100, "demand": 100, "availability": 1.0,
+                 "dependencies": [{"service_id": "power", "minimum_availability": 1.0}]},
+                {"id": "hospital", "name": "Hospital", "sector": "healthcare",
+                 "capacity": 100, "demand": 100, "availability": 0.5,
+                 "repair_duration_hours": 1,
+                 "dependencies": [{"service_id": "relay", "minimum_availability": 1.0}]},
+            ],
+        })
+        report = plan_recovery(scenario, crews=1)
+        by_id = {item.service_id: item for item in report.tasks}
+        self.assertEqual(by_id["power"].start_hour, 0.0)
+        self.assertEqual(by_id["hospital"].start_hour, 2.0)
+        self.assertLessEqual(by_id["power"].end_hour, by_id["hospital"].start_hour)
+
+    def test_repair_crews_cannot_be_configured_without_repair_duration(self):
+        payload = {
+            "name": "Incomplete repair metadata",
+            "services": [{
+                "id": "power", "name": "Power", "sector": "energy",
+                "capacity": 10, "demand": 10, "availability": 0.5,
+                "repair_crews_required": 2,
+            }],
+        }
+        with self.assertRaisesRegex(ScenarioError, "requires repair_duration_hours"):
+            Scenario.from_dict(payload)
 
     def test_rejects_invalid_repair_metadata(self):
         for field, value in (
