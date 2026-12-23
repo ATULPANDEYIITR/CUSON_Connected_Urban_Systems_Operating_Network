@@ -93,12 +93,12 @@ class ScenarioValidationTests(unittest.TestCase):
 
     def test_rejects_control_characters_in_display_names(self):
         payload = self._payload()
-        payload["name"] = "City\nSystem"
+        payload["name"] = "City\\nSystem"
         with self.assertRaisesRegex(ScenarioError, "control characters"):
             Scenario.from_dict(payload)
 
         payload = self._payload()
-        payload["services"][0]["name"] = "Power\x1b[31m"
+        payload["services"][0]["name"] = "Power\\x1b[31m"
         with self.assertRaisesRegex(ScenarioError, "control characters"):
             Scenario.from_dict(payload)
 
@@ -137,7 +137,7 @@ class ScenarioValidationTests(unittest.TestCase):
                 load_scenario(oversized)
 
             invalid_encoding = Path(directory) / "invalid-utf8.json"
-            invalid_encoding.write_bytes(b"\xff\xfe")
+            invalid_encoding.write_bytes(b"\\xff\\xfe")
             with self.assertRaisesRegex(ScenarioError, "valid UTF-8"):
                 load_scenario(invalid_encoding)
 
@@ -185,6 +185,20 @@ class SimulationTests(unittest.TestCase):
         report = simulate(Scenario.from_dict(payload))
         self.assertAlmostEqual(report.demand_coverage, 0.625)
         self.assertEqual(report.services[0].priority_weight, 3.0)
+
+    def test_water_disruption_cascades_into_healthcare_and_waste(self):
+        report = simulate(load_scenario(ROOT / "scenarios" / "water-disruption.json"))
+        by_id = {service.service_id: service for service in report.services}
+        self.assertLess(by_id["healthcare_network"].effective_availability, 0.5)
+        self.assertLess(by_id["waste_services"].effective_availability, 0.5)
+        self.assertEqual(report.status, "degraded")
+
+    def test_telecom_disruption_cascades_into_transport_and_emergency_response(self):
+        report = simulate(load_scenario(ROOT / "scenarios" / "telecom-disruption.json"))
+        by_id = {service.service_id: service for service in report.services}
+        self.assertLess(by_id["public_transport"].effective_availability, 0.3)
+        self.assertLess(by_id["emergency_response"].effective_availability, 0.1)
+        self.assertEqual(report.status, "critical")
 
     def test_report_is_deterministic_and_topologically_ordered(self):
         scenario = load_scenario(ROOT / "scenarios" / "default.json")

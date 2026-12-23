@@ -35,6 +35,14 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["scenario"], "Regional power disruption")
 
+    def test_water_and_telecom_scenarios(self):
+        water = self.run_cli("--scenario", ROOT / "scenarios" / "water-disruption.json", "--format", "json")
+        telecom = self.run_cli("--scenario", ROOT / "scenarios" / "telecom-disruption.json", "--format", "json")
+        self.assertEqual(water.returncode, 0, water.stderr)
+        self.assertEqual(telecom.returncode, 0, telecom.stderr)
+        self.assertEqual(json.loads(water.stdout)["scenario"], "Regional water shortage")
+        self.assertEqual(json.loads(telecom.stdout)["scenario"], "Telecommunications network outage")
+
     def test_validate_only(self):
         result = self.run_cli("--validate-only")
         self.assertEqual(result.returncode, 0, result.stderr)
