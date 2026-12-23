@@ -2,7 +2,10 @@
 
 ## Current state
 
-- Main branch contains the single-service outage sensitivity feature, tests, documentation, CI smoke checks, and a final cleanup.
+- Main branch contains the single-service outage sensitivity feature and the dependency-aware recovery planner, with regression tests, documentation, and CI smoke checks.
+- Recovery planner feature commit: `4d3fedf47e0ed257f2dc81c169a15305dadcf6a1`.
+- Recovery metadata and dependency-readiness correction: `c22f778ce8b118fa65276dc77b2243ead38fe9a8`.
+- Dependency-threshold correction: `c533f149f516fbb0e4080273240aa059ec1070d1`.
 - Feature implementation commit: `56b93bd78a3dc69a3b24d4f5e09c7a4c70690c2a`.
 - Regression test commit: `83d4c1e394e17515d9feaf67db2fd25aac1a0601`.
 - Documentation commit: `53820d1cc9d733030462191888d26f65581329de`.
@@ -28,6 +31,15 @@
 - [x] Verified Python/C++ baseline metric and unit-label parity in the Python 3.12 job.
 - [x] Verified hosted workflow run `51231149360` completed successfully across all three matrix jobs.
 - [x] The CI run checked out the current repository on a fresh hosted runner and ran the documented test/build commands.
+- [x] Added dependency-aware recovery planning with configurable repair durations, concurrent crew requirements, deterministic scheduling, task timelines, and coverage-gain estimates.
+- [x] Added explicit repair-metadata validation; only services with configured repair durations become repair tasks.
+- [x] Required each direct dependency's effective availability to meet its configured minimum-availability threshold before a dependent repair starts.
+- [x] Added regression tests for crew limits, prerequisite cascades, threshold-based readiness, deterministic output, unconfigured repair metadata, and healthy scenarios.
+- [x] Added recovery-plan text/JSON output, PowerShell examples, schema documentation, and CI checks for crew use, dependency order, and non-decreasing final coverage.
+- [x] Ran all 51 Python unit and integration tests successfully on Python 3.10, 3.12, and 3.13 in workflow run `51234539946`.
+- [x] Built the C++17 reference application and passed both CTest checks in all three matrix jobs in workflow run `51234539946`.
+- [x] Verified seven outage-analysis cases and one dependency-aware recovery task in all three matrix jobs.
+- [x] Verified Python/C++ baseline metric and unit-label parity in the Python 3.12 job.
 
 ## Recent commits pushed to `main`
 
@@ -36,12 +48,26 @@
 - `53820d1` `docs: explain single-service outage sensitivity analysis`
 - `dbf6b0e` `ci: validate outage sensitivity report in matrix`
 - `26b2eb6` `chore: tidy outage analysis implementation and plan [skip ci]`
+- `4d3fedf` `feat: plan dependency-aware service recovery`
+- `c22f778` `fix: require explicit repair metadata and effective dependencies`
+- `c533f14` `fix: honor configured dependency thresholds in recovery plan`
 
 Earlier implementation, validation, CI security, and documentation commits remain in the branch history.
 
 ## CI verification
 
-Workflow run `51231149360` completed with conclusion `success` on feature/CI commit `dbf6b0e4a31ee48b11d5009bb600ac7f69740149`.
+Workflow run `51234539946` completed with conclusion `success` on recovery-planning commit `c533f149f516fbb0e4080273240aa059ec1070d1`.
+
+- Python 3.10: 51 tests passed.
+- Python 3.12: 51 tests passed.
+- Python 3.13: 51 tests passed.
+- C++17 build: passed in all three matrix jobs.
+- CTest: 2/2 checks passed in all three matrix jobs.
+- Outage analysis report smoke check: seven cases validated in all three matrix jobs.
+- Recovery plan smoke check: one dependency-aware task validated in all three matrix jobs.
+- Python/C++ baseline parity: passed in the Python 3.12 job.
+
+Earlier workflow run `51231149360` also completed successfully for the outage-analysis feature on commit `dbf6b0e4a31ee48b11d5009bb600ac7f69740149`.
 
 - Python 3.10: 36 tests passed.
 - Python 3.12: 36 tests passed.
@@ -57,6 +83,8 @@ Workflow run `51231149360` completed with conclusion `success` on feature/CI com
 - Scenario unit labels are descriptive only. Capacity and demand for a service must use the same unit. No automatic conversion is performed.
 - Priority weights are user-supplied modeling assumptions, not automatically inferred criticality scores.
 - Single-service outage analysis forces one service to zero availability at a time. It does not estimate probability, duration, recovery time, simultaneous-failure interactions, financial loss, or real-world risk.
+- Recovery planning creates tasks only for services with explicit repair-duration metadata and independent availability below 100%. It follows configured dependency minimum-availability thresholds and uses a deterministic greedy heuristic, not a proven optimal schedule.
+- Recovery results assume fixed uninterrupted tasks and abstract crews. Travel, shifts, fatigue, spare parts, partial repairs, uncertainty, and geographic constraints are not modeled.
 - Sample scenario values are synthetic and are not forecasts or actual city measurements.
 - Hosted deployment is not applicable to this offline CLI project. CI is the automated validation target.
 - [ ] Create an annotated backup tag and release tag. The available GitHub integration exposes ref reads and branch updates but no tag-creation operation. The original state remains preserved by `backup-before-agent`.
