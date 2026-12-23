@@ -1,10 +1,7 @@
-"""
-CUSON_Connected_Urban_Systems_Operating_Network
-"""
+"""Run the CUSON urban infrastructure simulator."""
 
-def main():
-    print("Project initialized successfully.")
+from cuson.cli import main
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
