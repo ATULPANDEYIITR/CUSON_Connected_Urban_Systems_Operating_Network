@@ -15,6 +15,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Provide a machine-readable JSON Schema for scenario authoring.
 - [x] Provide baseline, power, water, and telecommunications disruption scenarios with explicit descriptive units.
 - [x] Provide Python CLI text and JSON output, validation-only mode, useful errors, and non-zero exit codes.
+- [x] Analyze one-at-a-time complete service outages, quantify downstream availability changes, and rank city-wide coverage loss without estimating event probability.
 - [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric and unit labels.
 - [x] Add unit, CLI integration, and C++ smoke tests.
 - [x] Add automated CI for Python 3.10, 3.12, and 3.13; C++ build; CTest; and cross-language metric parity.
@@ -29,9 +30,10 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 1. **Core simulation:** validated scenario models, dependency graph evaluation, scenarios, and C++ reference runner. Complete.
 2. **Model integrity:** priority-weighted cross-sector coverage, explicit unit labels, strict parsing, bounded input, and JSON Schema. Complete.
 3. **Scenario coverage:** power, water, and telecom disruption examples with downstream cascade regression tests. Complete.
+4. **Resilience sensitivity:** one-at-a-time complete outage analysis, ranked impact reports, and downstream affected-service details. Implemented and covered by tests.
 4. **Quality gates:** 29 Python tests on Python 3.10/3.12/3.13, C++ build, CTest, and Python/C++ metric parity. Passed.
 5. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Passed in hosted CI.
-6. **External release operation:** actual Git tag creation remains blocked by the current connector capability set.
+7. **External release operation:** actual Git tag creation remains blocked by the current connector capability set.
 
 ## Model assumptions
 
@@ -46,5 +48,6 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - Mean effective availability is reported separately from weighted service coverage.
 - Status thresholds are healthy (at least 90%), degraded (at least 60% and below 90%), and critical (below 60%) using the weighted service coverage score.
 - Scenario JSON is limited to 1 MiB and 250 services. Unsupported properties, duplicate keys, and control characters in display names are rejected.
+- Single-service outage analysis sets one service's independent availability to zero at a time. It quantifies modeled sensitivity under the scenario assumptions and does not estimate probability, duration, recovery time, simultaneous-failure interactions, or real-world risk.
 - Example scenarios are synthetic demonstrations, not empirical forecasts or measurements from a real city.
 - The tool is a planning aid, not a live city control system, operational forecast, or safety-certified system. It uses user-supplied scenario data and does not connect to sensors or dispatch infrastructure.

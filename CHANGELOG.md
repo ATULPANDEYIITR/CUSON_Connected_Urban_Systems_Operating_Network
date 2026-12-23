@@ -4,6 +4,13 @@ All notable changes to CUSON are recorded here.
 
 ## Unreleased
 
+### Added
+
+- Added one-at-a-time complete service outage sensitivity analysis with city-wide coverage loss and downstream impact rankings.
+- Added JSON and text output for outage analysis through the `--analyze-outages` command-line option.
+- Added regression tests for cascading outages, deterministic ranking, zero incremental impact from an already unavailable service, and input immutability.
+
+
 ### Improved
 
 - Replaced cross-sector raw-demand aggregation with priority-weighted averaging of service-level coverage, avoiding invalid addition of unlike physical units.

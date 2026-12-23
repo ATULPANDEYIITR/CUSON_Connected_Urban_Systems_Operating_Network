@@ -15,6 +15,7 @@ The Python implementation accepts scenario JSON files and produces text or machi
 - Calculate a city-wide priority-weighted service coverage score without adding quantities that use different physical units.
 - Compare baseline conditions with power, water, and telecommunications disruption scenarios.
 - Validate scenarios without running a report using `--validate-only`.
+- Run one-at-a-time complete service outage sensitivity analysis with `--analyze-outages`, including ranked city-wide coverage loss and downstream impact details.
 - Export a stable JSON report for further analysis or integration.
 - Run locally with Python's standard library or build the C++17 reference application with CMake.
 
@@ -68,6 +69,7 @@ On Windows PowerShell, use `py` instead of `python` when that is how Python is i
 ```powershell
 py main.py --format json
 py main.py --validate-only
+py main.py --analyze-outages --format json
 ```
 
 ### C++ reference simulator
@@ -146,6 +148,22 @@ Each dependency's `service_id` must refer to a different service in the same sce
 | `telecom-disruption.json` | Telecom availability falls | Healthcare, public transport, and emergency response |
 
 These are illustrative scenarios, not forecasts or descriptions of actual city conditions. Their numeric values are synthetic inputs chosen to demonstrate the dependency model.
+
+## Single-service outage analysis
+
+Run a one-at-a-time complete outage analysis for every service in a scenario:
+
+```bash
+python main.py --analyze-outages
+python main.py --analyze-outages --format json
+python main.py --scenario scenarios/water-disruption.json --analyze-outages --format json
+```
+
+CUSON first calculates the scenario baseline. It then sets one service's independent availability to zero, recalculates the full dependency graph, and repeats this process for every service. Results are ranked by the reduction in city-wide priority-weighted coverage, with downstream affected-service count and service ID as deterministic tie-breakers.
+
+The JSON report includes the baseline score, the coverage score after each hypothetical outage, coverage loss in percentage points, and downstream services whose effective availability or individual coverage changes. The outage service itself is shown as the intervention being tested, not as a downstream affected service.
+
+This is a deterministic sensitivity analysis. It does not estimate outage probabilities, duration, restoration time, simultaneous failures, financial loss, human impact, or real-world risk. The ranking depends on scenario inputs and priority weights. It should not be interpreted as a prediction or as a substitute for engineering or emergency-management assessment.
 
 ## Simulation model
 
@@ -230,7 +248,7 @@ GitHub Actions tests Python 3.10, 3.12, and 3.13, builds the C++ application, ru
 
 ## Configuration
 
-No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and optionally use `--validate-only` to check inputs and graph structure before simulation.
+No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use either `--validate-only` or `--analyze-outages` for the corresponding analysis mode. These two analysis modes cannot be combined.
 
 `requirements.txt` is intentionally package-free because all runtime and test functionality uses the Python standard library.
 
