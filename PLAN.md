@@ -16,6 +16,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Provide baseline, power, water, and telecommunications disruption scenarios with explicit descriptive units.
 - [x] Provide Python CLI text and JSON output, validation-only mode, useful errors, and non-zero exit codes.
 - [x] Analyze one-at-a-time complete service outages, quantify downstream availability changes, and rank city-wide coverage loss without estimating event probability.
+- [x] Build deterministic crew-constrained recovery schedules with repair-duration metadata, upstream prerequisites, timeline and coverage-gain reporting.
 - [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric and unit labels.
 - [x] Add unit, CLI integration, and C++ smoke tests.
 - [x] Add automated CI for Python 3.10, 3.12, and 3.13; C++ build; CTest; and cross-language metric parity.
@@ -32,9 +33,10 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 2. **Model integrity:** priority-weighted cross-sector coverage, explicit unit labels, strict parsing, bounded input, and JSON Schema. Complete.
 3. **Scenario coverage:** power, water, and telecom disruption examples with downstream cascade regression tests. Complete.
 4. **Resilience sensitivity:** one-at-a-time complete outage analysis, ranked impact reports, and downstream affected-service details. Implemented and covered by tests.
-5. **Quality gates:** 36 Python tests on Python 3.10/3.12/3.13, C++ build, CTest, Python/C++ metric parity, and outage-report validation. Passed in hosted CI.
-6. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Passed in hosted CI.
-7. **External release operation:** actual Git tag creation remains blocked by the current connector capability set.
+5. **Recovery planning:** deterministic crew-constrained repair scheduling with upstream prerequisites and marginal coverage-gain ranking. Implemented and covered by tests.
+6. **Quality gates:** Python 3.10/3.12/3.13 tests, C++ build, CTest, Python/C++ metric parity, outage-report validation, and recovery schedule validation. To be verified in hosted CI.
+7. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Passed in hosted CI.
+8. **External release operation:** actual Git tag creation remains blocked by the current connector capability set.
 
 ## Model assumptions
 
@@ -50,5 +52,8 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - Status thresholds are healthy (at least 90%), degraded (at least 60% and below 90%), and critical (below 60%) using the weighted service coverage score.
 - Scenario JSON is limited to 1 MiB and 250 services. Unsupported properties, duplicate keys, and control characters in display names are rejected.
 - Single-service outage analysis sets one service's independent availability to zero at a time. It quantifies modeled sensitivity under the scenario assumptions and does not estimate probability, duration, recovery time, simultaneous-failure interactions, or real-world risk.
+- Recovery planning treats each service below 100% independent availability as a repair task that returns it to 100%. Repair duration defaults to 1 hour and must be between 0.01 and 720 hours. Required repair crews default to 1 and must be an integer from 1 to 20.
+- A repair task can start only after all upstream dependency services are fully restored. The planner uses a deterministic greedy heuristic based on modeled city-wide coverage gain per crew-hour; it does not prove schedule optimality.
+- Recovery estimates assume uninterrupted repairs, fixed task durations, abstract crews, and no travel, shifts, fatigue, inventory, uncertainty, partial repairs, or geographic constraints. Marginal coverage gains for concurrent tasks are not additive.
 - Example scenarios are synthetic demonstrations, not empirical forecasts or measurements from a real city.
 - The tool is a planning aid, not a live city control system, operational forecast, or safety-certified system. It uses user-supplied scenario data and does not connect to sensors or dispatch infrastructure.

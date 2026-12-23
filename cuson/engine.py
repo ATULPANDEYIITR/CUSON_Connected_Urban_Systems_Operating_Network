@@ -314,3 +314,216 @@ def analyze_single_service_outages(scenario: Scenario) -> OutageAnalysisReport:
         service_count=len(scenario.services),
         results=results,
     )
+
+
+RECOVERY_PLANNING_METHOD = "greedy_dependency_aware_coverage_gain"
+_MAX_CREWS = 20
+
+
+@dataclass(frozen=True)
+class RecoveryTask:
+    rank: int
+    service_id: str
+    service_name: str
+    sector: str
+    start_hour: float
+    end_hour: float
+    duration_hours: float
+    crews_required: int
+    assigned_crews: tuple[int, ...]
+    prerequisite_service_ids: tuple[str, ...]
+    city_coverage_before: float
+    city_coverage_after: float
+    coverage_gain_percentage_points: float
+    gain_per_crew_hour: float
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "rank": self.rank,
+            "service_id": self.service_id,
+            "service_name": self.service_name,
+            "sector": self.sector,
+            "start_hour": round(self.start_hour, 4),
+            "end_hour": round(self.end_hour, 4),
+            "duration_hours": round(self.duration_hours, 4),
+            "crews_required": self.crews_required,
+            "assigned_crews": list(self.assigned_crews),
+            "prerequisite_service_ids": list(self.prerequisite_service_ids),
+            "city_coverage_before": round(self.city_coverage_before, 6),
+            "city_coverage_after": round(self.city_coverage_after, 6),
+            "coverage_gain_percentage_points": round(self.coverage_gain_percentage_points, 4),
+            "gain_per_crew_hour": round(self.gain_per_crew_hour, 4),
+        }
+
+
+@dataclass(frozen=True)
+class RecoveryPlanReport:
+    scenario: str
+    available_crews: int
+    baseline_city_coverage: float
+    final_city_coverage: float
+    total_recovery_hours: float
+    planned_service_count: int
+    tasks: tuple[RecoveryTask, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "scenario": self.scenario,
+            "planning_method": RECOVERY_PLANNING_METHOD,
+            "optimality": "greedy_heuristic_not_proven_optimal",
+            "available_crews": self.available_crews,
+            "baseline_city_coverage": round(self.baseline_city_coverage, 6),
+            "final_city_coverage": round(self.final_city_coverage, 6),
+            "total_recovery_hours": round(self.total_recovery_hours, 4),
+            "planned_service_count": self.planned_service_count,
+            "interpretation": (
+                "Each damaged service is restored to 100% independent availability. "
+                "A service repair can start only after all its upstream dependencies "
+                "are fully restored. The deterministic greedy schedule is a planning "
+                "heuristic, not a proven optimal schedule or operational instruction. "
+                "Per-task coverage gains are marginal estimates at task start and "
+                "must not be added together."
+            ),
+            "tasks": [item.to_dict() for item in self.tasks],
+        }
+
+
+def plan_recovery(scenario: Scenario, crews: int = 2) -> RecoveryPlanReport:
+    """Build a deterministic, dependency-aware repair schedule with limited crews."""
+    if isinstance(crews, bool) or not isinstance(crews, int) or not 1 <= crews <= _MAX_CREWS:
+        raise ScenarioError(f"crews must be an integer between 1 and {_MAX_CREWS}")
+
+    baseline_report = simulate(scenario)
+    services = {service.service_id: service for service in scenario.services}
+    damaged_ids = {
+        service.service_id for service in scenario.services
+        if service.availability < 1.0
+    }
+    for service_id in sorted(damaged_ids):
+        required = services[service_id].repair_crews_required
+        if required > crews:
+            raise ScenarioError(
+                f"service '{service_id}' requires {required} repair crews, "
+                f"but the plan provides only {crews}"
+            )
+
+    current_availability = {
+        service.service_id: service.availability for service in scenario.services
+    }
+    completed = set(services) - damaged_ids
+    started: set[str] = set()
+    running: list[tuple[float, str, tuple[int, ...]]] = []
+    planned: list[RecoveryTask] = []
+    current_hour = 0.0
+
+    while len(started) < len(damaged_ids) or running:
+        current_scenario = Scenario(
+            name=scenario.name,
+            services=tuple(
+                replace(service, availability=current_availability[service.service_id])
+                for service in scenario.services
+            ),
+        )
+        current_report = simulate(current_scenario)
+        occupied_crews = {crew_id for _, _, crew_ids in running for crew_id in crew_ids}
+        free_crews = [crew_id for crew_id in range(1, crews + 1) if crew_id not in occupied_crews]
+
+        candidates: list[tuple[float, float, float, str, Any, float]] = []
+        for service_id in damaged_ids - started:
+            service = services[service_id]
+            prerequisites = tuple(dep.service_id for dep in service.dependencies)
+            if not set(prerequisites).issubset(completed):
+                continue
+            candidate_scenario = Scenario(
+                name=scenario.name,
+                services=tuple(
+                    replace(
+                        item,
+                        availability=1.0 if item.service_id == service_id
+                        else current_availability[item.service_id],
+                    )
+                    for item in scenario.services
+                ),
+            )
+            candidate_report = simulate(candidate_scenario)
+            gain = max(0.0, candidate_report.demand_coverage - current_report.demand_coverage) * 100.0
+            effort = service.repair_duration_hours * service.repair_crews_required
+            efficiency = gain / effort
+            candidates.append((efficiency, gain, service.priority_weight, service_id, service, current_report.demand_coverage))
+
+        candidates.sort(key=lambda item: (-item[0], -item[1], -item[2], item[3]))
+        for efficiency, gain, _, service_id, service, coverage_before in candidates:
+            required = service.repair_crews_required
+            if required > len(free_crews):
+                continue
+            assigned = tuple(free_crews[:required])
+            del free_crews[:required]
+            candidate_scenario = Scenario(
+                name=scenario.name,
+                services=tuple(
+                    replace(
+                        item,
+                        availability=1.0 if item.service_id == service_id
+                        else current_availability[item.service_id],
+                    )
+                    for item in scenario.services
+                ),
+            )
+            coverage_after = simulate(candidate_scenario).demand_coverage
+            task = RecoveryTask(
+                rank=0,
+                service_id=service_id,
+                service_name=service.name,
+                sector=service.sector,
+                start_hour=current_hour,
+                end_hour=current_hour + service.repair_duration_hours,
+                duration_hours=service.repair_duration_hours,
+                crews_required=required,
+                assigned_crews=assigned,
+                prerequisite_service_ids=tuple(dep.service_id for dep in service.dependencies),
+                city_coverage_before=coverage_before,
+                city_coverage_after=coverage_after,
+                coverage_gain_percentage_points=gain,
+                gain_per_crew_hour=efficiency,
+            )
+            planned.append(task)
+            running.append((task.end_hour, service_id, assigned))
+            started.add(service_id)
+
+        if not running:
+            if len(started) == len(damaged_ids):
+                break
+            unscheduled = sorted(damaged_ids - started)
+            raise ScenarioError("recovery planner could not schedule remaining services: " + ", ".join(unscheduled))
+
+        next_completion = min(item[0] for item in running)
+        completing = [
+            item for item in running
+            if math.isclose(item[0], next_completion, rel_tol=0.0, abs_tol=_IMPACT_EPSILON)
+        ]
+        for _, service_id, _ in completing:
+            current_availability[service_id] = 1.0
+            completed.add(service_id)
+        running = [item for item in running if item not in completing]
+        current_hour = next_completion
+
+    final_scenario = Scenario(
+        name=scenario.name,
+        services=tuple(
+            replace(service, availability=current_availability[service.service_id])
+            for service in scenario.services
+        ),
+    )
+    final_report = simulate(final_scenario)
+    ordered_tasks = sorted(planned, key=lambda item: (item.start_hour, item.end_hour, item.service_id))
+    ranked_tasks = tuple(replace(task, rank=index) for index, task in enumerate(ordered_tasks, start=1))
+    total_hours = max((task.end_hour for task in ranked_tasks), default=0.0)
+    return RecoveryPlanReport(
+        scenario=scenario.name,
+        available_crews=crews,
+        baseline_city_coverage=baseline_report.demand_coverage,
+        final_city_coverage=final_report.demand_coverage,
+        total_recovery_hours=total_hours,
+        planned_service_count=len(ranked_tasks),
+        tasks=ranked_tasks,
+    )

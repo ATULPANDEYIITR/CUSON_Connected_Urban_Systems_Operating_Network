@@ -11,6 +11,7 @@ from cuson.engine import (
     COVERAGE_METHOD,
     OUTAGE_ANALYSIS_METHOD,
     analyze_single_service_outages,
+    plan_recovery,
     simulate,
 )
 from cuson.io import MAX_SCENARIO_BYTES, load_scenario
@@ -272,6 +273,115 @@ class OutageAnalysisTests(unittest.TestCase):
         first = analyze_single_service_outages(scenario).to_dict()
         second = analyze_single_service_outages(scenario).to_dict()
         self.assertEqual(first, second)
+
+
+
+
+
+class RecoveryPlanningTests(unittest.TestCase):
+    def _chain_scenario(self):
+        return Scenario.from_dict({
+            "name": "Recovery chain",
+            "services": [
+                {"id": "power", "name": "Power", "sector": "energy",
+                 "capacity": 100, "demand": 100, "availability": 0.5,
+                 "repair_duration_hours": 2},
+                {"id": "water", "name": "Water", "sector": "water",
+                 "capacity": 100, "demand": 100, "availability": 0.5,
+                 "repair_duration_hours": 3,
+                 "dependencies": [{"service_id": "power", "minimum_availability": 1.0}]},
+                {"id": "hospital", "name": "Hospital", "sector": "healthcare",
+                 "capacity": 100, "demand": 100, "availability": 0.5,
+                 "repair_duration_hours": 1,
+                 "dependencies": [{"service_id": "water", "minimum_availability": 1.0}]},
+                {"id": "transit", "name": "Transit", "sector": "transport",
+                 "capacity": 100, "demand": 100, "availability": 0.5,
+                 "repair_duration_hours": 2},
+            ],
+        })
+
+    def test_schedules_dependencies_and_independent_work_concurrently(self):
+        report = plan_recovery(self._chain_scenario(), crews=2)
+        by_id = {item.service_id: item for item in report.tasks}
+        self.assertEqual(report.planned_service_count, 4)
+        self.assertAlmostEqual(report.total_recovery_hours, 6.0)
+        self.assertAlmostEqual(report.final_city_coverage, 1.0)
+        self.assertEqual(by_id["power"].start_hour, 0.0)
+        self.assertEqual(by_id["transit"].start_hour, 0.0)
+        self.assertEqual(by_id["water"].start_hour, 2.0)
+        self.assertEqual(by_id["hospital"].start_hour, 5.0)
+        self.assertLessEqual(by_id["power"].end_hour, by_id["water"].start_hour)
+        self.assertLessEqual(by_id["water"].end_hour, by_id["hospital"].start_hour)
+
+    def test_never_assigns_more_crews_than_available(self):
+        report = plan_recovery(self._chain_scenario(), crews=2)
+        events = []
+        for task in report.tasks:
+            events.append((task.start_hour, 1, task.crews_required))
+            events.append((task.end_hour, 0, -task.crews_required))
+            self.assertEqual(len(task.assigned_crews), task.crews_required)
+            self.assertTrue(all(1 <= crew <= 2 for crew in task.assigned_crews))
+        active = 0
+        for _, _, change in sorted(events, key=lambda item: (item[0], item[1])):
+            active += change
+            self.assertLessEqual(active, 2)
+
+    def test_plan_is_deterministic_and_does_not_mutate_scenario(self):
+        scenario = self._chain_scenario()
+        original = tuple(service.availability for service in scenario.services)
+        first = plan_recovery(scenario, crews=2).to_dict()
+        second = plan_recovery(scenario, crews=2).to_dict()
+        self.assertEqual(first, second)
+        self.assertEqual(tuple(service.availability for service in scenario.services), original)
+        self.assertEqual(first["planning_method"], "greedy_dependency_aware_coverage_gain")
+        self.assertEqual(first["optimality"], "greedy_heuristic_not_proven_optimal")
+
+    def test_already_healthy_scenario_has_empty_zero_hour_plan(self):
+        scenario = load_scenario(ROOT / "scenarios" / "default.json")
+        report = plan_recovery(scenario, crews=2)
+        self.assertEqual(report.tasks, ())
+        self.assertEqual(report.planned_service_count, 0)
+        self.assertEqual(report.total_recovery_hours, 0.0)
+        self.assertAlmostEqual(report.final_city_coverage, report.baseline_city_coverage)
+
+    def test_rejects_insufficient_repair_crews(self):
+        scenario = Scenario.from_dict({
+            "name": "Crew shortage",
+            "services": [{
+                "id": "power", "name": "Power", "sector": "energy",
+                "capacity": 10, "demand": 10, "availability": 0.0,
+                "repair_crews_required": 2,
+            }],
+        })
+        with self.assertRaisesRegex(ScenarioError, "requires 2 repair crews"):
+            plan_recovery(scenario, crews=1)
+
+    def test_rejects_invalid_crew_count(self):
+        scenario = self._chain_scenario()
+        for invalid in (True, 0, -1, 21, 1.5):
+            with self.subTest(crews=invalid):
+                with self.assertRaisesRegex(ScenarioError, "crews must be an integer"):
+                    plan_recovery(scenario, crews=invalid)
+
+    def test_rejects_invalid_repair_metadata(self):
+        for field, value in (
+            ("repair_duration_hours", 0),
+            ("repair_duration_hours", 721),
+            ("repair_crews_required", 0),
+            ("repair_crews_required", 21),
+            ("repair_crews_required", True),
+        ):
+            payload = {
+                "name": "Bad repair metadata",
+                "services": [{
+                    "id": "power", "name": "Power", "sector": "energy",
+                    "capacity": 10, "demand": 10, "availability": 0.5,
+                    field: value,
+                }],
+            }
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(ScenarioError):
+                    Scenario.from_dict(payload)
 
 
 if __name__ == "__main__":

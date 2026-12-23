@@ -70,6 +70,56 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("not allowed with argument", result.stderr)
 
+    def test_recovery_plan_json(self):
+        result = self.run_cli(
+            "--scenario", ROOT / "scenarios" / "grid-disruption.json",
+            "--plan-recovery", "--crews", "2", "--format", "json",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["planning_method"], "greedy_dependency_aware_coverage_gain")
+        self.assertEqual(report["available_crews"], 2)
+        self.assertEqual(report["planned_service_count"], 1)
+        self.assertEqual(report["tasks"][0]["service_id"], "power_grid")
+        self.assertEqual(report["tasks"][0]["crews_required"], 2)
+        self.assertAlmostEqual(report["total_recovery_hours"], 6.0)
+
+    def test_recovery_plan_text(self):
+        result = self.run_cli(
+            "--scenario", ROOT / "scenarios" / "water-disruption.json",
+            "--plan-recovery",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Recovery plan", result.stdout)
+        self.assertIn("greedy ranking", result.stdout)
+        self.assertIn("not a proven optimal schedule", result.stdout)
+
+    def test_recovery_analysis_mode_is_mutually_exclusive(self):
+        result = self.run_cli("--plan-recovery", "--analyze-outages")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("not allowed with argument", result.stderr)
+
+    def test_crews_requires_recovery_mode(self):
+        result = self.run_cli("--crews", "3")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--crews requires --plan-recovery", result.stderr)
+
+    def test_insufficient_crews_fails_cleanly(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "crew-shortage.json"
+            source.write_text(json.dumps({
+                "name": "Crew shortage",
+                "services": [{
+                    "id": "power", "name": "Power", "sector": "energy",
+                    "capacity": 10, "demand": 10, "availability": 0.5,
+                    "repair_crews_required": 2,
+                }],
+            }), encoding="utf-8")
+            result = self.run_cli("--scenario", source, "--plan-recovery", "--crews", "1")
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("requires 2 repair crews", result.stderr)
+            self.assertEqual(result.stdout, "")
+
     def test_invalid_scenario_fails_cleanly(self):
         result = self.run_cli("--scenario", ROOT / "scenarios" / "missing.json")
         self.assertEqual(result.returncode, 2)

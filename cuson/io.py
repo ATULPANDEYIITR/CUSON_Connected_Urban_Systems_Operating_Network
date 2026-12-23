@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .engine import OutageAnalysisReport, SimulationReport
+from .engine import OutageAnalysisReport, RecoveryPlanReport, SimulationReport
 from .models import Scenario, ScenarioError
 
 
@@ -86,7 +86,7 @@ def render_text(report: SimulationReport) -> str:
     return "\n".join(lines)
 
 
-def render_json(report: SimulationReport | OutageAnalysisReport) -> str:
+def render_json(report: SimulationReport | OutageAnalysisReport | RecoveryPlanReport) -> str:
     return json.dumps(report.to_dict(), indent=2, sort_keys=True, allow_nan=False)
 
 
@@ -113,5 +113,37 @@ def render_outage_analysis_text(report: OutageAnalysisReport) -> str:
         "",
         "Method: each service is set to zero availability separately.",
         "This is a deterministic what-if sensitivity analysis, not an outage probability or forecast.",
+    ])
+    return "\n".join(lines)
+
+
+
+def render_recovery_plan_text(report: RecoveryPlanReport) -> str:
+    lines = [
+        f"CUSON | Recovery plan: {report.scenario}",
+        f"Available repair crews: {report.available_crews}",
+        f"Baseline weighted coverage: {report.baseline_city_coverage:.1%}",
+        f"Coverage after planned repairs: {report.final_city_coverage:.1%}",
+        f"Total planned recovery time: {report.total_recovery_hours:.2f} hours",
+        "",
+        "Repair schedule:",
+    ]
+    if not report.tasks:
+        lines.append("- No services require restoration.")
+    for task in report.tasks:
+        crew_labels = ", ".join(str(item) for item in task.assigned_crews)
+        lines.append(
+            f"{task.rank}. {task.service_name} [{task.sector}]: "
+            f"hour {task.start_hour:.2f} to {task.end_hour:.2f}; "
+            f"{task.crews_required} crew(s) [{crew_labels}]; "
+            f"coverage gain estimate {task.coverage_gain_percentage_points:.2f} "
+            f"percentage points"
+        )
+        if task.prerequisite_service_ids:
+            lines.append("    prerequisites: " + ", ".join(task.prerequisite_service_ids))
+    lines.extend([
+        "",
+        "Method: deterministic greedy ranking by modeled coverage gain per crew-hour.",
+        "This is a planning heuristic, not a proven optimal schedule or operational instruction.",
     ])
     return "\n".join(lines)

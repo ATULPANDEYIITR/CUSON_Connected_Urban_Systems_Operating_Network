@@ -4,7 +4,7 @@
     {"id": "power_grid", "name": "Electric power grid", "sector": "energy", "unit": "MW", "capacity": 1000, "demand": 820, "availability": 0.98},
     {"id": "water_utility", "name": "Water utility", "sector": "water", "unit": "ML/day", "capacity": 900, "demand": 720, "availability": 0.97,
      "dependencies": [{"service_id": "power_grid", "minimum_availability": 0.8}]},
-    {"id": "telecom_network", "name": "Telecommunications network", "sector": "telecommunications", "unit": "Gbps", "capacity": 1200, "demand": 950, "availability": 0.20,
+    {"id": "telecom_network", "name": "Telecommunications network", "sector": "telecommunications", "unit": "Gbps", "capacity": 1200, "demand": 950, "availability": 0.20, "repair_duration_hours": 3, "repair_crews_required": 2,
      "dependencies": [{"service_id": "power_grid", "minimum_availability": 0.85}]},
     {"id": "healthcare_network", "name": "Healthcare facilities", "sector": "healthcare", "unit": "beds", "capacity": 600, "demand": 520, "availability": 0.99,
      "dependencies": [

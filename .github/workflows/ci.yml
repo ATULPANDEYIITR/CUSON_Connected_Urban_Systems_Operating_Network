@@ -73,6 +73,46 @@ jobs:
           print(f"Validated {len(results)} single-service outage cases.")
           PY
 
+      - name: Verify dependency-aware recovery plan
+        run: |
+          python main.py --scenario scenarios/grid-disruption.json --plan-recovery --crews 2 --format json > build/recovery-plan.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("build/recovery-plan.json").read_text(encoding="utf-8"))
+          tasks = report["tasks"]
+          if report["planning_method"] != "greedy_dependency_aware_coverage_gain":
+              raise SystemExit("Unexpected recovery planning method")
+          if report["optimality"] != "greedy_heuristic_not_proven_optimal":
+              raise SystemExit("Recovery optimality limitation is missing")
+          if report["planned_service_count"] != len(tasks) or not tasks:
+              raise SystemExit("Recovery task count is inconsistent")
+          if [task["rank"] for task in tasks] != list(range(1, len(tasks) + 1)):
+              raise SystemExit("Recovery task ranks are not contiguous")
+          task_by_id = {task["service_id"]: task for task in tasks}
+          events = []
+          for task in tasks:
+              if len(task["assigned_crews"]) != task["crews_required"]:
+                  raise SystemExit("Assigned crew count does not match task requirement")
+              if any(crew < 1 or crew > report["available_crews"] for crew in task["assigned_crews"]):
+                  raise SystemExit("Recovery task uses an unavailable crew")
+              for dependency_id in task["prerequisite_service_ids"]:
+                  dependency = task_by_id.get(dependency_id)
+                  if dependency and dependency["end_hour"] > task["start_hour"] + 1e-9:
+                      raise SystemExit("A repair starts before its dependency is restored")
+              events.append((task["start_hour"], 1, task["crews_required"]))
+              events.append((task["end_hour"], 0, -task["crews_required"]))
+          active_crews = 0
+          for _, _, delta in sorted(events, key=lambda event: (event[0], event[1])):
+              active_crews += delta
+              if active_crews < 0 or active_crews > report["available_crews"]:
+                  raise SystemExit("Recovery schedule exceeds available crews")
+          if report["final_city_coverage"] + 1e-9 < report["baseline_city_coverage"]:
+              raise SystemExit("Recovery plan reduced modeled city coverage")
+          print(f"Validated {len(tasks)} dependency-aware recovery task(s).")
+          PY
+
       - name: Verify Python and C++ baseline parity
         if: matrix.python-version == '3.12'
         run: |

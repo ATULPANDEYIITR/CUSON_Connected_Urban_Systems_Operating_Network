@@ -16,6 +16,7 @@ The Python implementation accepts scenario JSON files and produces text or machi
 - Compare baseline conditions with power, water, and telecommunications disruption scenarios.
 - Validate scenarios without running a report using `--validate-only`.
 - Run one-at-a-time complete service outage sensitivity analysis with `--analyze-outages`, including ranked city-wide coverage loss and downstream impact details.
+- Build a dependency-aware repair schedule with `--plan-recovery`, configurable repair times, crew requirements, and a bounded crew pool.
 - Export a stable JSON report for further analysis or integration.
 - Run locally with Python's standard library or build the C++17 reference application with CMake.
 
@@ -70,6 +71,8 @@ On Windows PowerShell, use `py` instead of `python` when that is how Python is i
 py main.py --format json
 py main.py --validate-only
 py main.py --analyze-outages --format json
+py main.py --scenario scenarios/grid-disruption.json --plan-recovery --crews 2
+py main.py --scenario scenarios/grid-disruption.json --plan-recovery --crews 2 --format json
 ```
 
 ### C++ reference simulator
@@ -136,7 +139,7 @@ The complete machine-readable schema is [schemas/scenario.schema.json](schemas/s
 
 Supported sectors are `energy`, `water`, `transport`, `telecommunications`, `healthcare`, `waste`, and `public_safety`. Service IDs must start with a lowercase letter and contain only lowercase letters, digits, underscores, or hyphens. IDs are limited to 32 characters. Service names are limited to 100 characters, unit labels to 24 characters, and scenario names to 120 characters. A scenario can contain at most 250 services and the JSON file cannot exceed 1 MiB.
 
-Each dependency's `service_id` must refer to a different service in the same scenario. `minimum_availability` must be between 0.01 and 1.0. `priority_weight` must be between 0.01 and 100.0. Unknown fields are rejected so a misspelled configuration value cannot silently go unused.
+Each dependency's `service_id` must refer to a different service in the same scenario. `minimum_availability` must be between 0.01 and 1.0. `priority_weight` must be between 0.01 and 100.0. Optional `repair_duration_hours` must be between 0.01 and 720.0 and defaults to 1 hour. Optional `repair_crews_required` must be an integer from 1 to 20 and defaults to 1. These repair fields describe the assumed time and abstract crew count needed to restore the service's independent availability to 100%. Unknown fields are rejected so a misspelled configuration value cannot silently go unused.
 
 ## Included scenarios
 
@@ -164,6 +167,24 @@ CUSON first calculates the scenario baseline. It then sets one service's indepen
 The JSON report includes the baseline score, the coverage score after each hypothetical outage, coverage loss in percentage points, and downstream services whose effective availability or individual coverage changes. The outage service itself is shown as the intervention being tested, not as a downstream affected service.
 
 This is a deterministic sensitivity analysis. It does not estimate outage probabilities, duration, restoration time, simultaneous failures, financial loss, human impact, or real-world risk. The ranking depends on scenario inputs and priority weights. It should not be interpreted as a prediction or as a substitute for engineering or emergency-management assessment.
+
+## Recovery planning
+
+Create a crew-constrained restoration schedule for a disrupted scenario:
+
+```bash
+python main.py --scenario scenarios/grid-disruption.json --plan-recovery --crews 2
+python main.py --scenario scenarios/grid-disruption.json --plan-recovery --crews 2 --format json
+python main.py --scenario scenarios/water-disruption.json --plan-recovery --crews 3
+```
+
+Each service can define `repair_duration_hours` and `repair_crews_required`. The duration is the assumed time to restore the service's independent availability to 100%; the crew value is the number of abstract crews that must work on that repair at the same time. The planner accepts 1 to 20 available crews and rejects a plan when a damaged service requires more crews than the available pool.
+
+Repairs are dependency-aware: a damaged service cannot begin restoration until every service it depends on has been fully restored. Services that already have 100% independent availability do not need a repair task. The planner fills available crew slots using a deterministic greedy ranking based on the modeled increase in city-wide weighted coverage per crew-hour. It then advances the timeline to the next task completion and reevaluates which repairs are ready.
+
+The report contains start and end hours, assigned crew numbers, prerequisite service IDs, estimated marginal coverage gain, total schedule duration, and modeled city coverage before and after restoration. Tasks that start at the same time can have overlapping and interacting effects, so per-task coverage gains are marginal estimates at their start state and must not be summed.
+
+This method is a scheduling heuristic, not a proven optimal resource-constrained schedule. It assumes each repair runs for its full configured duration without interruption, crews remain available for the entire task, and each repaired service returns to 100% independent availability. It does not model travel time, shifts, fatigue, spare parts, geographic distance, repair uncertainty, or partial repairs. Example repair durations and crew requirements are synthetic assumptions.
 
 ## Simulation model
 
@@ -248,7 +269,7 @@ GitHub Actions tests Python 3.10, 3.12, and 3.13, builds the C++ application, ru
 
 ## Configuration
 
-No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use either `--validate-only` or `--analyze-outages` for the corresponding analysis mode. These two analysis modes cannot be combined.
+No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use one of `--validate-only`, `--analyze-outages`, or `--plan-recovery` for the corresponding analysis mode. These modes cannot be combined. The `--crews` option is only valid with `--plan-recovery`.
 
 `requirements.txt` is intentionally package-free because all runtime and test functionality uses the Python standard library.
 

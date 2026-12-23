@@ -76,6 +76,20 @@
           "default": 1,
           "description": "Relative importance of this service in the city-wide weighted coverage score."
         },
+        "repair_duration_hours": {
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 720,
+          "default": 1,
+          "description": "Assumed duration to restore this service to full independent availability, in hours."
+        },
+        "repair_crews_required": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "default": 1,
+          "description": "Number of abstract repair crews required concurrently for this service restoration."
+        },
         "dependencies": {
           "type": "array",
           "items": {

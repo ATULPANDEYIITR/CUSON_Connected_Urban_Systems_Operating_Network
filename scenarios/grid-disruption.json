@@ -1,7 +1,7 @@
 {
   "name": "Regional power disruption",
   "services": [
-    {"id": "power_grid", "name": "Electric power grid", "sector": "energy", "unit": "MW", "capacity": 1000, "demand": 820, "availability": 0.42},
+    {"id": "power_grid", "name": "Electric power grid", "sector": "energy", "unit": "MW", "capacity": 1000, "demand": 820, "availability": 0.42, "repair_duration_hours": 6, "repair_crews_required": 2},
     {"id": "water_utility", "name": "Water utility", "sector": "water", "unit": "ML/day", "capacity": 900, "demand": 720, "availability": 0.97,
      "dependencies": [{"service_id": "power_grid", "minimum_availability": 0.8}]},
     {"id": "telecom_network", "name": "Telecommunications network", "sector": "telecommunications", "unit": "Gbps", "capacity": 1200, "demand": 950, "availability": 0.99,

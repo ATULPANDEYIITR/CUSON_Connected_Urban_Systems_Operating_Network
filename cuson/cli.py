@@ -6,8 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from .engine import analyze_single_service_outages, simulate
-from .io import load_scenario, render_json, render_outage_analysis_text, render_text
+from .engine import analyze_single_service_outages, plan_recovery, simulate
+from .io import load_scenario, render_json, render_outage_analysis_text, render_recovery_plan_text, render_text
 from .models import ScenarioError
 
 
@@ -34,12 +34,26 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="rank one-at-a-time service outages by total city-wide coverage loss and downstream impact",
     )
+    analysis.add_argument(
+        "--plan-recovery",
+        action="store_true",
+        help="schedule damaged-service restoration with dependency and repair-crew constraints",
+    )
+    parser.add_argument(
+        "--crews",
+        type=int,
+        default=None,
+        help="number of repair crews available to --plan-recovery (default: 2; range: 1-20)",
+    )
     parser.add_argument("--version", action="version", version="CUSON 1.0.0")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
+    parser = _parser()
+    args = parser.parse_args(argv)
+    if args.crews is not None and not args.plan_recovery:
+        parser.error("--crews requires --plan-recovery")
     try:
         scenario = load_scenario(args.scenario)
         if args.validate_only:
@@ -49,6 +63,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.analyze_outages:
             report = analyze_single_service_outages(scenario)
             output = render_json(report) if args.format == "json" else render_outage_analysis_text(report)
+        elif args.plan_recovery:
+            report = plan_recovery(scenario, crews=2 if args.crews is None else args.crews)
+            output = render_json(report) if args.format == "json" else render_recovery_plan_text(report)
         else:
             report = simulate(scenario)
             output = render_json(report) if args.format == "json" else render_text(report)
