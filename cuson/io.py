@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .engine import SimulationReport
+from .engine import OutageAnalysisReport, SimulationReport
 from .models import Scenario, ScenarioError
 
 
@@ -86,5 +86,32 @@ def render_text(report: SimulationReport) -> str:
     return "\n".join(lines)
 
 
-def render_json(report: SimulationReport) -> str:
+def render_json(report: SimulationReport | OutageAnalysisReport) -> str:
     return json.dumps(report.to_dict(), indent=2, sort_keys=True, allow_nan=False)
+
+
+def render_outage_analysis_text(report: OutageAnalysisReport) -> str:
+    lines = [
+        f"CUSON | Single-service outage analysis: {report.scenario}",
+        f"Baseline status: {report.baseline_status.upper()}",
+        f"Baseline weighted coverage: {report.baseline_city_coverage:.1%}",
+        "",
+        "Services ranked by city-wide coverage loss:",
+    ]
+    for item in report.results:
+        lines.append(
+            f"{item.rank}. {item.outage_service_name} [{item.outage_service_sector}]: "
+            f"coverage loss {item.city_coverage_loss_percentage_points:.2f} percentage points; "
+            f"{item.downstream_affected_count} downstream service(s) affected"
+        )
+        for affected in item.downstream_affected_services:
+            lines.append(
+                f"    - {affected.name}: availability loss "
+                f"{affected.availability_loss_percentage_points:.2f} percentage points"
+            )
+    lines.extend([
+        "",
+        "Method: each service is set to zero availability separately.",
+        "This is a deterministic what-if sensitivity analysis, not an outage probability or forecast.",
+    ])
+    return "\n".join(lines)

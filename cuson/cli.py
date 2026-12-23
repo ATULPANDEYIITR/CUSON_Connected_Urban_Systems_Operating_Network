@@ -6,8 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from .engine import simulate
-from .io import load_scenario, render_json, render_text
+from .engine import analyze_single_service_outages, simulate
+from .io import load_scenario, render_json, render_outage_analysis_text, render_text
 from .models import ScenarioError
 
 
@@ -23,10 +23,16 @@ def _parser() -> argparse.ArgumentParser:
         help="path to a CUSON scenario JSON file (default: scenarios/default.json)",
     )
     parser.add_argument("--format", choices=("text", "json"), default="text", help="report format")
-    parser.add_argument(
+    analysis = parser.add_mutually_exclusive_group()
+    analysis.add_argument(
         "--validate-only",
         action="store_true",
         help="validate the scenario and dependency graph without producing a simulation report",
+    )
+    analysis.add_argument(
+        "--analyze-outages",
+        action="store_true",
+        help="rank one-at-a-time complete service outages by their downstream city-wide impact",
     )
     parser.add_argument("--version", action="version", version="CUSON 1.0.0")
     return parser
@@ -36,7 +42,16 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         scenario = load_scenario(args.scenario)
-        report = simulate(scenario)
+        if args.validate_only:
+            report = simulate(scenario)
+            print(f"Scenario valid: {scenario.name} ({report.service_count} services).")
+            return 0
+        if args.analyze_outages:
+            report = analyze_single_service_outages(scenario)
+            output = render_json(report) if args.format == "json" else render_outage_analysis_text(report)
+        else:
+            report = simulate(scenario)
+            output = render_json(report) if args.format == "json" else render_text(report)
     except ScenarioError as exc:
         print(f"CUSON error: {exc}", file=sys.stderr)
         return 2
@@ -44,11 +59,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"CUSON error: {exc}", file=sys.stderr)
         return 2
 
-    if args.validate_only:
-        print(f"Scenario valid: {scenario.name} ({report.service_count} services).")
-        return 0
-
-    output = render_json(report) if args.format == "json" else render_text(report)
     print(output)
     return 0
 
