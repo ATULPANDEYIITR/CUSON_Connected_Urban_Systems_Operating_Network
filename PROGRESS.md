@@ -21,7 +21,7 @@
 - [x] Added server-side role permissions for admin, investigator, analyst, and viewer; investigators are scoped to cases they created or were assigned.
 - [x] Added PostgreSQL investigation cases, case assignments, optimistic version updates, status transitions, append-only notes/analyses, persisted scenario snapshots/results, and audit history.
 - [x] Added Alembic migration, explicit one-time first-admin bootstrap, API liveness/readiness routes, non-root API image, and PostgreSQL/API Compose stack.
-- [ ] Final hosted CI run for PostgreSQL migrations, RBAC, analysis persistence, and API container startup. Workflow verification is pending.
+- [x] Final hosted CI workflow `51930450408` passed on 26 December 2026: PostgreSQL migrations and Alembic schema check; RBAC/API integration suite; CLI and C++ checks; fresh API image database migration, one-time admin bootstrap, and HTTP token login.
 
 - [x] Added `--compare-with` for deterministic baseline-to-candidate scenario analysis. Reports city-wide weighted coverage and mean availability deltas, dimensionless service-level changes, status transitions, and service additions/removals.
 - [x] Added eight scenario comparison unit and CLI integration tests, including same-scenario zero deltas, unit-label changes, service portfolio changes, deterministic reports, input immutability, and invalid candidate handling.
@@ -70,6 +70,24 @@
 
 Earlier implementation, validation, CI security, and documentation commits remain in the branch history.
 
+## CUSON 1.2.0 authenticated investigation API CI verification
+
+Pull-request workflow run `51930450408` completed with conclusion `success` on 26 December 2026 for branch head `8871a360f08758eecec5f71da90eec7751e2e56a`.
+
+- Python 3.10: 96 tests passed.
+- Python 3.11: 96 tests passed.
+- Python 3.12: 96 tests passed.
+- Python 3.13: 96 tests passed.
+- PostgreSQL 17 service: initialized successfully in all four matrix jobs.
+- Alembic schema migration and `alembic check`: passed in all four matrix jobs.
+- C++17 configure/build and 3/3 CTest checks: passed in all four matrix jobs.
+- Installed C++ executable and Python package/report export: passed.
+- Python/C++ baseline parity: passed in the Python 3.12 job.
+- Docker Compose configuration validation: passed.
+- Authenticated API Docker image: migrated a fresh PostgreSQL database, provisioned the first administrator in a temporary container, started the API, and completed bearer-token sign-in over HTTP.
+- Existing CLI Docker image: non-root startup and JSON report smoke test passed.
+
+Workflow: https://github.com/ATULPANDEYIITR/CUSON_Connected_Urban_Systems_Operating_Network/actions/runs/51930450408.
 ## CUSON 1.2.0 authenticated API validation
 
 - Added PostgreSQL-backed tests for user authentication, throttling, token revocation, user/role management, case ownership/assignment, optimistic updates, append-only notes/analyses, stored simulation snapshots, audit, request limits, and first-admin bootstrap refusal.
