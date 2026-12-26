@@ -77,6 +77,47 @@ py main.py --scenario scenarios/grid-disruption.json --plan-recovery --crews 2
 py main.py --scenario scenarios/grid-disruption.json --plan-recovery --crews 2 --format json
 ```
 
+### Installable Python command
+
+Create an isolated environment and install the project:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+cuson --version
+cuson --list-scenarios
+cuson
+```
+
+On Windows PowerShell:
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install .
+cuson --version
+cuson --list-scenarios
+```
+
+The package contains the four bundled examples, so the installed command can run outside the repository checkout. The runtime uses only the Python standard library.
+
+Export a report with reproducibility metadata:
+
+```bash
+cuson --scenario scenarios/grid-disruption.json --plan-recovery --crews 2 --format json --include-metadata --output reports/recovery.json
+```
+
+The destination directory must already exist. File output uses a temporary file plus atomic replacement, and the CLI refuses to overwrite a scenario input. Run `cuson --help` for the full option list.
+
+### Scenario catalog
+
+List and validate the bundled examples:
+
+```bash
+cuson --list-scenarios
+```
+
 ### C++ reference simulator
 
 Configure and build:
@@ -188,7 +229,21 @@ The report contains start and end hours, assigned crew numbers, prerequisite ser
 
 This method is a scheduling heuristic, not a proven optimal resource-constrained schedule. It assumes each repair runs for its full configured duration without interruption, crews remain available for the entire task, and each repaired service returns to 100% independent availability. It does not model travel time, shifts, fatigue, spare parts, geographic distance, repair uncertainty, or partial repairs. Example repair durations and crew requirements are synthetic assumptions.
 
-## Scenario comparison\n\nCompare a reference scenario with a proposed intervention, alternative design, or disruption scenario:\n\n```bash\npython main.py --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json\npython main.py --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json --format json\ncuson --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json --format json --include-metadata\n```\n\nThe `--scenario` file is the baseline and `--compare-with` is the candidate. The report compares city-wide priority-weighted coverage and mean effective availability, then identifies service-level improvements, regressions, availability-only changes, additions, and removals. Shared services are matched by service ID.\n\nService coverage and effective availability are dimensionless ratios, so their changes can be compared without adding unlike physical quantities. Capacity and demand values are not subtracted or converted. The report retains both unit labels when a service's unit changes. A city-wide score can also change when service membership or priority weights change; inspect the portfolio counts and per-service results before attributing a difference to an intervention. Positive percentage-point changes indicate improvement. This deterministic comparison is not a forecast.\n## Simulation model
+## Scenario comparison
+
+Compare a reference scenario with a proposed intervention, alternative design, or disruption scenario:
+
+```bash
+python main.py --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json
+python main.py --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json --format json
+cuson --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json --format json --include-metadata
+```
+
+The `--scenario` file is the baseline and `--compare-with` is the candidate. The report compares city-wide priority-weighted coverage and mean effective availability, then identifies service-level improvements, regressions, availability-only changes, additions, and removals. Shared services are matched by service ID.
+
+Service coverage and effective availability are dimensionless ratios, so their changes can be compared without adding unlike physical quantities. Capacity and demand values are not subtracted or converted. The report retains both unit labels when a service's unit changes. A city-wide score can also change when service membership or priority weights change; inspect the portfolio counts and per-service results before attributing a difference to an intervention. Positive percentage-point changes indicate improvement. This deterministic comparison is not a forecast.
+
+## Simulation model
 
 CUSON evaluates upstream services before downstream services. Independent service availability is the configured `availability` fraction. For each dependency, the upstream effective availability is compared with the configured minimum:
 
@@ -228,29 +283,26 @@ The command exits with code `0` on success and code `2` for invalid input or sce
 
 ```text
 .
-├── .github/workflows/ci.yml     # automated Python and C++ checks
+├── .github/workflows/ci.yml      # Python, C++, package, and Docker checks
 ├── cuson/
-│   ├── cli.py                   # Python command-line interface
+│   ├── cli.py                    # command-line application
 │   ├── comparison.py             # baseline-to-candidate scenario comparison
-│   ├── engine.py                # graph evaluation and report calculations
-│   ├── io.py                    # bounded JSON input and report formatting
-│   └── models.py                # domain types and validation
-├── scenarios/
-│   ├── default.json             # connected-city baseline
-│   ├── grid-disruption.json     # power disruption scenario
-│   ├── water-disruption.json    # water disruption scenario
-│   └── telecom-disruption.json  # telecom disruption scenario
-├── schemas/
-│   └── scenario.schema.json     # JSON Schema for scenario authoring
-├── tests/
-│   ├── test_cli.py              # command-line integration tests
-│   ├── test_comparison.py        # scenario comparison and CLI regression tests
-│   └── test_engine.py           # validation and simulation unit tests
-├── CMakeLists.txt               # C++17 build and CTest definitions
-├── main.cpp                     # C++ reference simulator
-├── main.py                      # Python entry point
-├── PLAN.md                      # definition of done and milestones
-└── PROGRESS.md                  # implementation and verification log
+│   ├── engine.py                 # simulation, outage, and recovery engines
+│   ├── io.py                     # validation, catalog, reports, metadata, and export
+│   ├── models.py                 # immutable domain models and validation
+│   └── data/                     # packaged scenarios and JSON Schema
+├── docs/
+│   ├── ARCHITECTURE.md           # module boundaries and runtime flow
+│   ├── DEPLOYMENT.md             # installation, wheel, and Docker deployment
+│   └── SECURITY.md               # security scope and safe operating boundary
+├── scenarios/                    # editable source scenario examples
+├── schemas/                      # scenario authoring schema
+├── tests/                        # unit, CLI, and package-data tests
+├── Dockerfile                    # optional non-root container image
+├── pyproject.toml                # Python package and console entry point
+├── CMakeLists.txt                # C++17 build and CTest definitions
+├── main.cpp                      # C++ reference simulator
+└── main.py                       # source-checkout Python entry point
 ```
 
 ## Development and testing
@@ -259,6 +311,9 @@ CUSON has no third-party Python dependencies. Install a Python 3.10+ interpreter
 
 ```bash
 python -m unittest discover -s tests -v
+python -m pip install .
+cuson --version
+cuson --list-scenarios
 ```
 
 Build and test the C++ executable:
@@ -275,11 +330,11 @@ GitHub Actions tests Python 3.10, 3.12, and 3.13, builds the C++ application, ru
 
 No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use one of `--validate-only`, `--analyze-outages`, `--plan-recovery`, `--compare-with CANDIDATE`, or `--list-scenarios`. Analysis modes cannot be combined. `--output PATH` writes a report or catalog to a file, and `--include-metadata` adds UTC run details and SHA-256 hashes to simulation/analysis reports. In comparison mode, `--scenario` is the baseline and `--compare-with` is the candidate. The `--crews` option is only valid with `--plan-recovery`.
 
-`requirements.txt` is intentionally package-free because all runtime and test functionality uses the Python standard library.
+`requirements.txt` is intentionally package-free because runtime and tests use the Python standard library. Package installation uses the setuptools build backend declared in `pyproject.toml`.
 
 ## Deployment
 
-CUSON is a command-line planning and analysis tool. It is designed to run on a workstation, in a controlled batch job, or inside a CI runner. No web server or infrastructure deployment is included because the repository has no live data ingestion, control-plane, or hosted-service requirement. For repeatable use, version the scenario JSON alongside the analysis and retain the generated JSON report with the study record.
+CUSON can be installed as a Python console application or run from the supplied non-root Docker image. See [the deployment guide](docs/DEPLOYMENT.md) for Windows, Linux, macOS, wheel, and container instructions. [The architecture guide](docs/ARCHITECTURE.md) explains runtime boundaries, and [the security notes](docs/SECURITY.md) document input, output, container, and operational limitations. No web server or hosted service is included because the product has no live data ingestion or control-plane requirement. For repeatable use, retain the original scenario inputs and generated report together.
 
 Do not connect the simulator directly to operational controls or use its output as the sole basis for real-world emergency, health, transport, utility, or public-safety decisions. Validate assumptions, unit consistency, priority weights, and data quality with qualified domain owners before using results in planning.
 
