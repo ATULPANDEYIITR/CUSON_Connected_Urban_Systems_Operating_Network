@@ -117,6 +117,7 @@ List and validate the bundled examples:
 
 ```bash
 cuson --list-scenarios
+cuson --list-scenarios --format json
 ```
 
 ### C++ reference simulator
@@ -325,7 +326,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-GitHub Actions tests Python 3.10, 3.12, and 3.13, builds the C++ application, runs CTest, compares Python/C++ baseline metrics, installs the Python package outside the source checkout, verifies report export, and builds/runs the Docker image on pushes and pull requests targeting `main`.
+GitHub Actions tests Python 3.10, 3.11, 3.12, and 3.13, builds the C++ application, runs CTest, compares Python/C++ baseline metrics, installs the Python package outside the source checkout, verifies report export, and builds/runs the Docker image on pushes and pull requests targeting `main`.
 
 ## Configuration
 
