@@ -9,7 +9,7 @@ CUSON 1.2.0 provides an offline command-line planning application and an optiona
 - Docker Engine or Docker Desktop for container deployment.
 - CMake 3.20+ and a C++17 compiler are needed only for the optional C++ reference executable.
 
-CUSON uses only the Python standard library at runtime. Building a wheel uses the setuptools build backend declared in `pyproject.toml`.
+The offline CLI uses only the Python standard library. The optional API profile installs FastAPI, SQLAlchemy, Psycopg 3, Alembic, PyJWT, pwdlib/Argon2, Uvicorn, and multipart form support through the `api` extra. Package builds use the setuptools backend declared in `pyproject.toml`.
 
 ## Install from a local checkout
 
