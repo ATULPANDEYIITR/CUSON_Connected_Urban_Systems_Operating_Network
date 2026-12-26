@@ -143,7 +143,106 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("--help").returncode, 0)
         version = self.run_cli("--version")
         self.assertEqual(version.returncode, 0)
-        self.assertIn("CUSON 1.0.0", version.stdout)
+        self.assertIn("CUSON 1.1.0", version.stdout)
+
+    def test_lists_bundled_scenarios(self):
+        result = self.run_cli("--list-scenarios")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("default.json: Connected city baseline (7 services)", result.stdout)
+        self.assertIn("grid-disruption.json", result.stdout)
+        self.assertIn("water-disruption.json", result.stdout)
+        self.assertIn("telecom-disruption.json", result.stdout)
+
+    def test_list_scenarios_can_be_written_to_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "catalog.txt"
+            result = self.run_cli("--list-scenarios", "--output", target)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Wrote scenario catalog", result.stdout)
+            self.assertIn("Connected city baseline", target.read_text(encoding="utf-8"))
+
+    def test_lists_scenarios_without_overwriting_bundled_input(self):
+        source = ROOT / "scenarios" / "default.json"
+        before = source.read_bytes()
+        result = self.run_cli("--list-scenarios", "--output", source)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("must not overwrite a bundled scenario", result.stderr)
+        self.assertEqual(source.read_bytes(), before)
+
+    def test_atomic_json_export_and_input_metadata(self):
+        import hashlib
+
+        source = ROOT / "scenarios" / "default.json"
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "reports" / "baseline.json"
+            target.parent.mkdir()
+            result = self.run_cli(
+                "--scenario", source,
+                "--format", "json",
+                "--include-metadata",
+                "--output", target,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Wrote report to", result.stdout)
+            payload = json.loads(target.read_text(encoding="utf-8"))
+            metadata = payload["run_metadata"]
+            self.assertEqual(metadata["application"], "CUSON")
+            self.assertEqual(metadata["application_version"], "1.1.0")
+            self.assertEqual(metadata["mode"], "simulation")
+            self.assertRegex(metadata["generated_at_utc"], r"Z$")
+            self.assertEqual(metadata["inputs"][0]["role"], "baseline")
+            self.assertEqual(
+                metadata["inputs"][0]["sha256"],
+                hashlib.sha256(source.read_bytes()).hexdigest(),
+            )
+            self.assertFalse(list(target.parent.glob("*.tmp")))
+            self.assertEqual(payload["scenario"], "Connected city baseline")
+
+    def test_text_export_supports_run_metadata(self):
+        result = self.run_cli("--include-metadata")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Run metadata:", result.stdout)
+        self.assertIn("SHA-256", result.stdout)
+        self.assertIn("CUSON | Connected city baseline", result.stdout)
+
+    def test_comparison_metadata_tracks_both_inputs(self):
+        baseline = ROOT / "scenarios" / "default.json"
+        candidate = ROOT / "scenarios" / "grid-disruption.json"
+        result = self.run_cli(
+            "--scenario", baseline,
+            "--compare-with", candidate,
+            "--format", "json",
+            "--include-metadata",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        metadata = payload["run_metadata"]
+        self.assertEqual(metadata["mode"], "scenario_comparison")
+        self.assertEqual(
+            [item["role"] for item in metadata["inputs"]],
+            ["baseline", "candidate"],
+        )
+
+    def test_output_cannot_overwrite_scenario_input(self):
+        source = ROOT / "scenarios" / "default.json"
+        before = source.read_bytes()
+        result = self.run_cli("--scenario", source, "--output", source)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("must not overwrite a scenario input file", result.stderr)
+        self.assertEqual(source.read_bytes(), before)
+        self.assertEqual(result.stdout, "")
+
+    def test_output_directory_must_exist(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "missing" / "report.json"
+            result = self.run_cli("--output", target)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("output directory does not exist", result.stderr)
+
+    def test_metadata_is_not_allowed_for_validation_only(self):
+        result = self.run_cli("--validate-only", "--include-metadata")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--include-metadata applies", result.stderr)
 
 
 if __name__ == "__main__":
