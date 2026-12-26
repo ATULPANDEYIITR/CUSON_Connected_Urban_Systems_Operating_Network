@@ -144,6 +144,24 @@ def current_identity(
     )
 
 
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(
+    user: Annotated[User, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> Response:
+    user.token_version += 1
+    record_audit(
+        session,
+        action="auth.logout",
+        object_type="user",
+        object_id=user.id,
+        actor_user_id=user.id,
+        details={"tokens_revoked": True},
+    )
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.post("/change-password", status_code=status.HTTP_204_NO_CONTENT)
 def change_password(
     body: PasswordChange,
