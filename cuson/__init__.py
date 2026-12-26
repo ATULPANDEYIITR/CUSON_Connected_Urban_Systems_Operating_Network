@@ -1,5 +1,6 @@
 """Connected Urban Systems Operating Network (CUSON)."""
 
+from .comparison import ScenarioComparisonReport, compare_scenarios
 from .engine import (
     OutageAnalysisReport,
     RecoveryPlanReport,
@@ -15,11 +16,14 @@ __all__ = [
     "OutageAnalysisReport",
     "RecoveryPlanReport",
     "Scenario",
+    "ScenarioComparisonReport",
     "ScenarioError",
     "SimulationReport",
     "analyze_single_service_outages",
+    "compare_scenarios",
     "load_scenario",
     "plan_recovery",
     "simulate",
 ]
-__version__ = "1.0.0"
+
+__version__ = "1.1.0"
