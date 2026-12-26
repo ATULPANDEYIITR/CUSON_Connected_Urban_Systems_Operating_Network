@@ -139,7 +139,7 @@ int main(int argc, char* argv[]) {
             std::cout << "Usage: cuson [--json] [--help] [--version]\nRun the built-in connected-city infrastructure simulation.\n";
             return 0;
         } else if (arg == "--version") {
-            std::cout << "CUSON 1.0.0\n"; return 0;
+            std::cout << "CUSON 1.1.0\n"; return 0;
         } else {
             std::cerr << "CUSON error: unknown argument '" << arg << "'\n"; return 2;
         }
