@@ -5,6 +5,9 @@ Thumbs.db
 .idea/
 
 # Python
+*.egg-info/
+dist/
+pip-wheel-metadata/
 __pycache__/
 *.py[cod]
 .venv/
