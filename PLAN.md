@@ -31,6 +31,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Verify the final CI-hardening commit's workflow run 51229821128 completed successfully.
 - [x] Verify 36 Python tests on Python 3.10, 3.12, and 3.13, C++ build and CTest, and outage analysis report validation in workflow run 51231149360.
 - [x] Verify 51 Python tests on Python 3.10, 3.12, and 3.13, C++ build and CTest, seven outage cases, dependency-aware recovery scheduling, and Python/C++ parity in workflow run 51234539946.
+- [x] Verify 72 Python tests on Python 3.10, 3.11, 3.12, and 3.13; C++17 build; 3/3 CTest checks; CMake-installed C++ binary; Python/C++ parity; packaged CLI/report export; and non-root Docker deployment in workflow run 51912345420.
 - [ ] Create an annotated backup tag and release tag. The connected GitHub actions do not expose a tag-creation operation; the original state remains preserved in branch `backup-before-agent`.
 
 ## Prioritized milestones
@@ -42,7 +43,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 5. **Recovery planning:** deterministic crew-constrained repair scheduling with upstream prerequisites and marginal coverage-gain ranking. Implemented and covered by tests.
 6. **Scenario comparison:** baseline-to-candidate comparison, dimensionless service deltas, and explicit portfolio additions/removals. Implemented and covered by tests.
 7. **Application packaging:** installable console command, bundled scenario catalog, audited report export, and non-root Docker image. CI-verified.
-8. **Quality gates:** Python 3.10/3.12/3.13 tests, C++ build, CTest, Python/C++ metric parity, outage-report validation, and recovery schedule validation. Passed in hosted CI run `51234539946` with 51 tests per Python version.
+8. **Quality gates and deployment acceptance:** 72 Python tests on Python 3.10/3.11/3.12/3.13, C++ build and 3/3 CTest, installed C++ binary, package installation outside checkout, and non-root Docker execution. Passed in hosted workflow run `51912345420`.
 9. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Passed in hosted CI.
 10. **External release operation:** actual Git tag creation remains blocked by the current connector capability set.
 
