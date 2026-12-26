@@ -45,6 +45,12 @@ jobs:
       - name: Run C++ smoke tests
         run: ctest --test-dir build --output-on-failure
 
+      - name: Install and verify C++ reference executable
+        run: |
+          cmake --install build --prefix "$RUNNER_TEMP/cuson-cpp"
+          "$RUNNER_TEMP/cuson-cpp/bin/cuson" --version
+          "$RUNNER_TEMP/cuson-cpp/bin/cuson" --json > build/installed-cpp-report.json
+
       - name: Verify outage analysis report
         run: |
           python main.py --analyze-outages --format json > build/outage-analysis.json
