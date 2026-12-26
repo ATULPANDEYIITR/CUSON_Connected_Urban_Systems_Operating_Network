@@ -116,12 +116,12 @@ Put the first value in `POSTGRES_PASSWORD` and the second in `CUSON_JWT_SECRET`.
 docker compose build api
 docker compose up -d db
 docker compose run --rm api alembic upgrade head
-docker compose run --rm api python -m cuson.api.bootstrap_admin
+docker compose --profile bootstrap run --rm bootstrap
 docker compose up -d api
 docker compose ps
 ```
 
-The bootstrap command succeeds only when the database contains no users. It creates the first administrator from the explicit `CUSON_BOOTSTRAP_ADMIN_*` environment values. There are no default credentials. Remove or clear `CUSON_BOOTSTRAP_ADMIN_PASSWORD` from the deployment environment after the one-time bootstrap.
+The bootstrap profile runs a short-lived container with the initial administrator credentials; those variables are not passed into the long-running API container. The command succeeds only when the database contains no users. There are no default credentials. After bootstrap, remove or clear all `CUSON_BOOTSTRAP_ADMIN_*` values from `.env`.
 
 The API is available locally at:
 
