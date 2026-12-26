@@ -3,7 +3,7 @@
 ## Current state
 
 - Main branch contains the single-service outage sensitivity feature and the dependency-aware recovery planner, with regression tests, documentation, and CI smoke checks.
-- Development branch `feat/scenario-comparison-analysis` adds scenario comparison and packages CUSON 1.1.0 as an installable Python CLI, a non-root Docker image, and a CMake-installable C++ reference executable; pull request #1 is open for review.
+- Development branch `feat/scenario-comparison-analysis` adds scenario comparison, packages CUSON 1.2.0 as an installable CLI, and adds the optional authenticated PostgreSQL investigation API; pull request #1 is open for review.
 - Recovery planner feature commit: `4d3fedf47e0ed257f2dc81c169a15305dadcf6a1`.
 - Recovery metadata and dependency-readiness correction: `c22f778ce8b118fa65276dc77b2243ead38fe9a8`.
 - Dependency-threshold correction: `c533f149f516fbb0e4080273240aa059ec1070d1`.
@@ -15,6 +15,13 @@
 - The original repository state remains preserved by branch `backup-before-agent`, which points to original commit `5aa51533f91df382203f5ae2cfe5b9460a2455d7`.
 
 ## Completed
+
+- [x] Added a FastAPI API package with Argon2 password hashing, signed short-lived JWT access tokens, logout/password-change revocation, and PostgreSQL-backed sign-in throttling.
+- [x] Added named-user provisioning, account activation/deactivation, role changes, admin password reset, and protection against disabling/demoting the last active administrator.
+- [x] Added server-side role permissions for admin, investigator, analyst, and viewer; investigators are scoped to cases they created or were assigned.
+- [x] Added PostgreSQL investigation cases, case assignments, optimistic version updates, status transitions, append-only notes/analyses, persisted scenario snapshots/results, and audit history.
+- [x] Added Alembic migration, explicit one-time first-admin bootstrap, API liveness/readiness routes, non-root API image, and PostgreSQL/API Compose stack.
+- [x] Added API integration tests and CI checks for PostgreSQL migrations, role checks, analysis persistence, and API container startup. Final branch-head verification is pending.
 
 - [x] Added `--compare-with` for deterministic baseline-to-candidate scenario analysis. Reports city-wide weighted coverage and mean availability deltas, dimensionless service-level changes, status transitions, and service additions/removals.
 - [x] Added eight scenario comparison unit and CLI integration tests, including same-scenario zero deltas, unit-label changes, service portfolio changes, deterministic reports, input immutability, and invalid candidate handling.
