@@ -1,10 +1,15 @@
-"""Scenario loading and report presentation helpers."""
+"""Scenario loading, reproducibility metadata, and report presentation helpers."""
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+import hashlib
 import json
+import os
 from pathlib import Path
-from typing import Any
+import platform
+import tempfile
+from typing import Any, Mapping
 
 from .comparison import ScenarioComparisonReport
 from .engine import OutageAnalysisReport, RecoveryPlanReport, SimulationReport
@@ -12,6 +17,8 @@ from .models import Scenario, ScenarioError
 
 
 MAX_SCENARIO_BYTES = 1_048_576
+_SOURCE_SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios"
+_PACKAGED_SCENARIOS = Path(__file__).resolve().parent / "data" / "scenarios"
 
 
 def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -25,6 +32,36 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def _reject_non_finite_constant(value: str) -> None:
     raise ScenarioError(f"non-standard JSON numeric constant is not allowed: {value}")
+
+
+def scenario_directory() -> Path:
+    """Return source-tree scenarios when present, otherwise packaged examples."""
+    if _SOURCE_SCENARIOS.is_dir():
+        return _SOURCE_SCENARIOS
+    return _PACKAGED_SCENARIOS
+
+
+def default_scenario_path() -> Path:
+    """Return the installed or source-tree baseline scenario."""
+    return scenario_directory() / "default.json"
+
+
+def list_available_scenarios() -> list[dict[str, Any]]:
+    """Load and describe every bundled scenario in deterministic filename order."""
+    directory = scenario_directory()
+    if not directory.is_dir():
+        raise ScenarioError(f"scenario catalog directory does not exist: {directory}")
+    scenarios: list[dict[str, Any]] = []
+    for path in sorted(directory.glob("*.json"), key=lambda item: item.name.casefold()):
+        scenario = load_scenario(path)
+        scenarios.append({
+            "filename": path.name,
+            "name": scenario.name,
+            "service_count": len(scenario.services),
+        })
+    if not scenarios:
+        raise ScenarioError(f"no scenario JSON files found in: {directory}")
+    return scenarios
 
 
 def load_scenario(path: str | Path) -> Scenario:
@@ -60,6 +97,83 @@ def load_scenario(path: str | Path) -> Scenario:
     return Scenario.from_dict(raw)
 
 
+def build_run_metadata(
+    inputs: list[tuple[str, str | Path]],
+    *,
+    mode: str,
+) -> dict[str, Any]:
+    """Hash validated input files and attach UTC/runtime metadata to a report."""
+    from . import __version__
+
+    file_records: list[dict[str, Any]] = []
+    for role, raw_path in inputs:
+        path = Path(raw_path)
+        try:
+            size = path.stat().st_size
+            if size > MAX_SCENARIO_BYTES:
+                raise ScenarioError(
+                    f"scenario file '{path}' exceeds the {MAX_SCENARIO_BYTES}-byte size limit"
+                )
+            with path.open("rb") as handle:
+                digest = hashlib.sha256(handle.read(MAX_SCENARIO_BYTES + 1)).hexdigest()
+        except OSError as exc:
+            raise ScenarioError(
+                f"cannot read scenario metadata for '{path}': {exc.strerror or exc}"
+            ) from exc
+        if size > MAX_SCENARIO_BYTES:
+            raise ScenarioError(
+                f"scenario file '{path}' exceeds the {MAX_SCENARIO_BYTES}-byte size limit"
+            )
+        file_records.append({
+            "role": role,
+            "filename": path.name,
+            "size_bytes": size,
+            "sha256": digest,
+        })
+
+    return {
+        "application": "CUSON",
+        "application_version": __version__,
+        "mode": mode,
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "python_version": platform.python_version(),
+        "inputs": file_records,
+    }
+
+
+def write_text_atomically(path: str | Path, content: str) -> None:
+    """Write UTF-8 text via a temporary file and atomic replacement."""
+    destination = Path(path).expanduser()
+    parent = destination.parent
+    if not parent.exists() or not parent.is_dir():
+        raise ScenarioError(f"output directory does not exist: '{parent}'")
+    if destination.exists() and destination.is_dir():
+        raise ScenarioError(f"output path is a directory: '{destination}'")
+
+    temporary_path: Path | None = None
+    try:
+        descriptor, temporary_name = tempfile.mkstemp(
+            prefix=f".{destination.name}.",
+            suffix=".tmp",
+            dir=str(parent),
+        )
+        temporary_path = Path(temporary_name)
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(content)
+            if not content.endswith("\n"):
+                handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary_path, destination)
+    except OSError as exc:
+        if temporary_path is not None:
+            try:
+                temporary_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        raise ScenarioError(f"cannot write report to '{destination}': {exc}") from exc
+
+
 def render_text(report: SimulationReport) -> str:
     lines = [
         f"CUSON | {report.scenario}",
@@ -91,9 +205,27 @@ def render_json(
     report: SimulationReport
     | OutageAnalysisReport
     | RecoveryPlanReport
-    | ScenarioComparisonReport,
+    | ScenarioComparisonReport
+    | Mapping[str, Any],
 ) -> str:
-    return json.dumps(report.to_dict(), indent=2, sort_keys=True, allow_nan=False)
+    payload = report if isinstance(report, Mapping) else report.to_dict()
+    return json.dumps(payload, indent=2, sort_keys=True, allow_nan=False)
+
+
+def render_metadata_text(metadata: Mapping[str, Any]) -> str:
+    lines = [
+        "Run metadata:",
+        f"- Application: {metadata['application']} {metadata['application_version']}",
+        f"- Mode: {metadata['mode']}",
+        f"- Generated (UTC): {metadata['generated_at_utc']}",
+        f"- Python: {metadata['python_version']}",
+    ]
+    for item in metadata["inputs"]:
+        lines.append(
+            f"- {item['role']}: {item['filename']} "
+            f"(SHA-256 {item['sha256']})"
+        )
+    return "\n".join(lines)
 
 
 def render_outage_analysis_text(report: OutageAnalysisReport) -> str:
@@ -183,9 +315,7 @@ def render_scenario_comparison_text(report: ScenarioComparisonReport) -> str:
             lines.append(f"- {name} [{item.service_id}]: removed from candidate scenario")
         else:
             coverage_change = item.coverage_change_percentage_points or 0.0
-            availability_change = (
-                item.effective_availability_change_percentage_points or 0.0
-            )
+            availability_change = item.effective_availability_change_percentage_points or 0.0
             lines.append(
                 f"- {name} [{item.service_id}]: {item.change_type}; "
                 f"coverage {coverage_change:+.2f} pp; "
