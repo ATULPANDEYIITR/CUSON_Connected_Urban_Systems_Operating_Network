@@ -49,8 +49,12 @@ class User(Base):
     display_name: Mapped[str] = mapped_column(String(100), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(24), nullable=False, default="viewer")
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    token_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -72,13 +76,14 @@ class InvestigationCase(Base):
             name="ck_cases_priority",
         ),
         CheckConstraint("version >= 1", name="ck_cases_version"),
+        UniqueConstraint("case_number", name="uq_investigation_cases_case_number"),
         Index("ix_cases_status_priority_updated", "status", "priority", "updated_at"),
         Index("ix_cases_created_by_updated", "created_by_id", "updated_at"),
         Index("ix_cases_assigned_to_updated", "assigned_to_id", "updated_at"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    case_number: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    case_number: Mapped[str] = mapped_column(String(32), nullable=False)
     title: Mapped[str] = mapped_column(String(160), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
     category: Mapped[str] = mapped_column(String(40), nullable=False, default="other")
@@ -90,7 +95,9 @@ class InvestigationCase(Base):
     assigned_to_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL")
     )
-    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -176,4 +183,6 @@ class LoginThrottle(Base):
 
     key_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     window_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
