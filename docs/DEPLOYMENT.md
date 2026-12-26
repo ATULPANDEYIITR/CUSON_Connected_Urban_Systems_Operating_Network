@@ -1,6 +1,6 @@
 # CUSON deployment guide
 
-CUSON 1.2.0 is an offline command-line planning application. It does not require a database, API key, network connection at runtime, background worker, or hosted control plane. The supported deployment units are an isolated Python installation or the supplied Docker image.
+CUSON 1.2.0 provides an offline command-line planning application and an optional authenticated investigation API. The CLI does not require a database or network connection at runtime. The API profile requires PostgreSQL, named-user credentials, and a JWT signing key. Supported deployments are an isolated Python installation, the CLI Docker image, or the PostgreSQL/API Docker Compose stack.
 
 ## Supported runtime
 
@@ -57,7 +57,7 @@ python -m pip wheel --no-deps . --wheel-dir dist
 Install a built wheel into an isolated environment:
 
 ```bash
-python -m pip install --no-deps dist/cuson-1.1.0-py3-none-any.whl
+python -m pip install --no-deps dist/cuson-1.2.0-py3-none-any.whl
 cuson --version
 ```
 
