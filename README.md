@@ -1,8 +1,8 @@
 # CUSON: Connected Urban Systems Operating Network
 
-CUSON is an offline, dependency-aware simulator for connected urban infrastructure. It models essential city services, their dependencies, available capacity, service-level coverage, and cascading effects when an upstream service is degraded.
+CUSON is a connected-urban-systems simulation and investigation platform. Its original Python CLI remains an offline, dependency-aware simulator for service continuity and resilience studies. CUSON 1.2.0 also adds an optional FastAPI service with named-user authentication, role-based permissions, and PostgreSQL-backed investigation cases.
 
-The Python implementation accepts scenario JSON files and produces text or machine-readable JSON reports. A C++17 reference application provides the built-in connected-city baseline. Neither implementation connects to live sensors, control systems, or dispatch networks.
+The C++17 reference application provides the built-in connected-city baseline. The authenticated API stores case records and snapshots of the existing deterministic analyses; it does not connect to live sensors, control systems, or dispatch networks.
 
 ## Capabilities
 
@@ -19,14 +19,21 @@ The Python implementation accepts scenario JSON files and produces text or machi
 - Build a dependency-aware repair schedule with `--plan-recovery`, configurable repair times, crew requirements, and a bounded crew pool.
 - Export text or JSON reports to files using atomic replacement, with optional UTC run metadata and SHA-256 input hashes.
 - List and validate the bundled scenario catalog with `--list-scenarios`.
-- Install the pure-Python application as a `cuson` command using project packaging metadata, or run it in a non-root Docker container.
+- Install the original pure-Python CLI as a `cuson` command, or run it in a non-root Docker container.
+- Provision named users with Argon2-hashed passwords, short-lived signed access tokens, password change, logout/revocation, and database-backed sign-in throttling.
+- Enforce administrator, investigator, analyst, and viewer permissions on API routes and investigator case scope.
+- Store PostgreSQL investigation cases, administrator assignments, append-only case notes, scenario input snapshots, generated analysis reports, and audit events.
+- Apply version-checked case updates and validated case-status transitions.
+- Run the optional FastAPI service with OpenAPI documentation and database readiness checks.
 - Run locally with Python's standard library or build the C++17 reference application with CMake.
 
 ## Requirements
 
 - Python 3.10 or newer for the scenario-driven application and tests.
 - CMake 3.20 or newer and a C++17-compatible compiler for the C++ reference application.
-- No Python runtime packages, API keys, database, cloud account, or paid service is required. Package builds use the setuptools build backend.
+- The CLI requires no Python runtime packages, database, cloud account, or API key.
+- The optional API requires the `api` extra and PostgreSQL 17 or newer for the supplied Compose deployment.
+- Package builds use the setuptools build backend.
 
 ## Quick start
 
@@ -283,12 +290,25 @@ The Python JSON report includes the scenario name, service count, mean effective
 
 The command exits with code `0` on success and code `2` for invalid input or scenario loading errors. Error messages are written to standard error; a failed run does not emit a partial report.
 
+## Authenticated API and investigation cases
+
+The API is an optional installation profile; it does not add dependencies to the offline CLI:
+
+```bash
+python -m pip install ".[api]"
+```
+
+The supplied Docker Compose stack starts PostgreSQL and the FastAPI service. Copy `.env.example` to `.env`, replace the database password and JWT signing key with cryptographically random values, and follow [the API deployment guide](docs/DEPLOYMENT.md#postgresql-and-authenticated-api). Migrations and initial administrator provisioning are explicit one-time commands; there is no default production account.
+
+The API exposes interactive documentation at `/api/docs`, OpenAPI at `/api/openapi.json`, and readiness/liveness checks. See [the API reference](docs/API.md) for authentication, roles, endpoints, case workflows, and stored analyses.
+
 ## Project structure
 
 ```text
 .
 ├── .github/workflows/ci.yml      # Python, C++, package, and Docker checks
 ├── cuson/
+│   ├── api/                      # FastAPI auth, RBAC, and case-management service
 │   ├── cli.py                    # command-line application
 │   ├── comparison.py             # baseline-to-candidate scenario comparison
 │   ├── engine.py                 # simulation, outage, and recovery engines
@@ -296,13 +316,18 @@ The command exits with code `0` on success and code `2` for invalid input or sce
 │   ├── models.py                 # immutable domain models and validation
 │   └── data/                     # packaged scenarios and JSON Schema
 ├── docs/
+│   ├── API.md                    # named-user, roles, cases, and analysis API
 │   ├── ARCHITECTURE.md           # module boundaries and runtime flow
 │   ├── DEPLOYMENT.md             # installation, wheel, and Docker deployment
 │   └── SECURITY.md               # security scope and safe operating boundary
 ├── scenarios/                    # editable source scenario examples
 ├── schemas/                      # scenario authoring schema
 ├── tests/                        # unit, CLI, and package-data tests
-├── Dockerfile                    # optional non-root container image
+├── Dockerfile                    # non-root CLI container
+├── Dockerfile.api                 # non-root authenticated API container
+├── docker-compose.yml             # PostgreSQL and API services
+├── alembic.ini                    # migration configuration
+├── migrations/                    # versioned PostgreSQL schema migrations
 ├── pyproject.toml                # Python package and console entry point
 ├── CMakeLists.txt                # C++17 build and CTest definitions
 ├── main.cpp                      # C++ reference simulator
@@ -328,17 +353,17 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-GitHub Actions tests Python 3.10, 3.11, 3.12, and 3.13, builds the C++ application, runs CTest, compares Python/C++ baseline metrics, installs the Python package outside the source checkout, verifies report export, and builds/runs the Docker image on pushes and pull requests targeting `main`.
+GitHub Actions tests Python 3.10, 3.11, 3.12, and 3.13 against PostgreSQL, runs Alembic migrations and API integration tests, builds the C++ application, runs CTest, compares Python/C++ baseline metrics, verifies the installable Python package and both Docker images, and runs the authenticated API container.
 
 ## Configuration
 
-No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use one of `--validate-only`, `--analyze-outages`, `--plan-recovery`, `--compare-with CANDIDATE`, or `--list-scenarios`. Analysis modes cannot be combined. `--output PATH` writes a report or catalog to a file, and `--include-metadata` adds UTC run details and SHA-256 hashes to simulation/analysis reports. In comparison mode, `--scenario` is the baseline and `--compare-with` is the candidate. The `--crews` option is only valid with `--plan-recovery`.
+The offline CLI requires no environment variables. The optional API requires `CUSON_DATABASE_URL` and `CUSON_JWT_SECRET`; the Docker Compose deployment reads these from `.env`. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use one of `--validate-only`, `--analyze-outages`, `--plan-recovery`, `--compare-with CANDIDATE`, or `--list-scenarios`. Analysis modes cannot be combined. `--output PATH` writes a report or catalog to a file, and `--include-metadata` adds UTC run details and SHA-256 hashes to simulation/analysis reports. In comparison mode, `--scenario` is the baseline and `--compare-with` is the candidate. The `--crews` option is only valid with `--plan-recovery`.
 
 `requirements.txt` is intentionally package-free because runtime and tests use the Python standard library. Package installation uses the setuptools build backend declared in `pyproject.toml`.
 
 ## Deployment
 
-CUSON can be installed as a Python console application or run from the supplied non-root Docker image. See [the deployment guide](docs/DEPLOYMENT.md) for Windows, Linux, macOS, wheel, and container instructions. [The architecture guide](docs/ARCHITECTURE.md) explains runtime boundaries, and [the security notes](docs/SECURITY.md) document input, output, container, and operational limitations. No web server or hosted service is included because the product has no live data ingestion or control-plane requirement. For repeatable use, retain the original scenario inputs and generated report together.
+CUSON can be installed as a Python CLI or run from a non-root CLI container. The optional authenticated API is deployed separately with PostgreSQL using Docker Compose. See [the deployment guide](docs/DEPLOYMENT.md), [API reference](docs/API.md), [architecture guide](docs/ARCHITECTURE.md), and [security notes](docs/SECURITY.md). The API manages investigation records and saved analysis snapshots; it is not a live city control plane.
 
 Do not connect the simulator directly to operational controls or use its output as the sole basis for real-world emergency, health, transport, utility, or public-safety decisions. Validate assumptions, unit consistency, priority weights, and data quality with qualified domain owners before using results in planning.
 
