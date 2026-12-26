@@ -18,6 +18,7 @@ services:
       start_period: 10s
 
   api:
+    image: cuson-api:1.2.0
     build:
       context: .
       dockerfile: Dockerfile.api
@@ -42,6 +43,7 @@ services:
 
   bootstrap:
     profiles: ["bootstrap"]
+    image: cuson-api:1.2.0
     build:
       context: .
       dockerfile: Dockerfile.api
