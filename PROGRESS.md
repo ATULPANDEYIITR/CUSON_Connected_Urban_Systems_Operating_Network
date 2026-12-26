@@ -3,6 +3,7 @@
 ## Current state
 
 - Main branch contains the single-service outage sensitivity feature and the dependency-aware recovery planner, with regression tests, documentation, and CI smoke checks.
+- Development branch `feat/scenario-comparison-analysis` adds baseline-to-candidate scenario comparison; pull request #1 is open for review.
 - Recovery planner feature commit: `4d3fedf47e0ed257f2dc81c169a15305dadcf6a1`.
 - Recovery metadata and dependency-readiness correction: `c22f778ce8b118fa65276dc77b2243ead38fe9a8`.
 - Dependency-threshold correction: `c533f149f516fbb0e4080273240aa059ec1070d1`.
@@ -14,6 +15,10 @@
 - The original repository state remains preserved by branch `backup-before-agent`, which points to original commit `5aa51533f91df382203f5ae2cfe5b9460a2455d7`.
 
 ## Completed
+
+- [x] Added `--compare-with` for deterministic baseline-to-candidate scenario analysis. Reports city-wide weighted coverage and mean availability deltas, dimensionless service-level changes, status transitions, and service additions/removals.
+- [x] Added eight scenario comparison unit and CLI integration tests, including same-scenario zero deltas, unit-label changes, service portfolio changes, deterministic reports, input immutability, and invalid candidate handling.
+- [x] Verified hosted pull-request workflow run `51908475062` on 26 December 2026: 59 Python tests passed on Python 3.10, 3.12, and 3.13; C++17 build and both CTest checks passed in all matrix jobs; outage and recovery report checks passed; Python/C++ baseline parity passed on Python 3.12.
 
 - [x] Implemented the dependency-aware Python simulation engine, JSON scenario loader, CLI, and C++17 reference runner.
 - [x] Corrected cross-sector city coverage to use a priority-weighted average of service-level ratios rather than adding incompatible physical units.
@@ -54,6 +59,20 @@
 
 Earlier implementation, validation, CI security, and documentation commits remain in the branch history.
 
+## Latest scenario-comparison CI verification
+
+Pull request workflow run `51908475062` completed with conclusion `success` on 26 December 2026.
+
+- Python 3.10: 59 tests passed.
+- Python 3.12: 59 tests passed.
+- Python 3.13: 59 tests passed.
+- C++17 configure/build: passed in all three matrix jobs.
+- CTest: 2/2 checks passed in all three matrix jobs.
+- Outage-analysis report validation: seven cases passed in all three matrix jobs.
+- Recovery-plan validation: one dependency-aware task passed in all three matrix jobs.
+- Python/C++ baseline parity: passed in the Python 3.12 job.
+
+The run is available at https://github.com/ATULPANDEYIITR/CUSON_Connected_Urban_Systems_Operating_Network/actions/runs/51908475062.
 ## CI verification
 
 Workflow run `51234539946` completed with conclusion `success` on recovery-planning commit `c533f149f516fbb0e4080273240aa059ec1070d1`.
