@@ -34,7 +34,7 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 def _throttle_key(username: str, client_host: str) -> str:
     settings = get_settings()
-    message = f"{username.lower()}\0{client_host}".encode("utf-8")
+    message = f"{username.strip().lower()}\0{client_host}".encode("utf-8")
     return hmac.new(settings.jwt_secret.encode("utf-8"), message, hashlib.sha256).hexdigest()
 
 
