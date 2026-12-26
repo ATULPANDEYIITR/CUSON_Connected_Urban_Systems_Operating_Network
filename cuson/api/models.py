@@ -25,7 +25,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from .base import Base
 
 
-JSON_DOCUMENT = JSON().with_variant(JSONB, "postgresql")
+JSON_DOCUMENT = JSON().with_variant(JSONB(), "postgresql")
 
 
 def new_id() -> str:
