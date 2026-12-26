@@ -230,13 +230,46 @@ jobs:
           print("Installed CLI, package data, metadata, and report export passed.")
           PY
 
+      - name: Validate PostgreSQL and API Compose configuration
+        if: matrix.python-version == '3.12'
+        run: |
+          export POSTGRES_PASSWORD="cuson-compose-ci-password"
+          export CUSON_JWT_SECRET="cuson-compose-ci-jwt-signing-key-with-sufficient-length"
+          export CUSON_BOOTSTRAP_ADMIN_USERNAME="bootstrap.ci"
+          export CUSON_BOOTSTRAP_ADMIN_DISPLAY_NAME="CI Bootstrap Administrator"
+          export CUSON_BOOTSTRAP_ADMIN_PASSWORD="CI-Bootstrap-Administrator-2026!"
+          docker compose config --quiet
+
       - name: Build and smoke-test authenticated API image
         if: matrix.python-version == '3.12'
         run: |
           docker build -f Dockerfile.api -t cuson-api:ci .
-          docker run --rm -d --name cuson-api-ci --network host \
-            -e CUSON_DATABASE_URL="postgresql+psycopg://cuson:cuson@localhost:5432/cuson_test" \
-            -e CUSON_JWT_SECRET="ci-only-cuson-api-secret-key-32-characters-minimum" \
+          python - <<'PY'
+          import psycopg
+
+          with psycopg.connect(
+              "postgresql://cuson:cuson@127.0.0.1:5432/postgres",
+              autocommit=True,
+          ) as connection:
+              connection.execute("CREATE DATABASE cuson_api_image")
+          print("Created isolated PostgreSQL database for container acceptance.")
+          PY
+          export CUSON_IMAGE_DATABASE_URL="postgresql+psycopg://cuson:cuson@127.0.0.1:5432/cuson_api_image"
+          export CUSON_IMAGE_JWT_SECRET="ci-only-cuson-api-container-secret-32-characters-minimum"
+          docker run --rm --network host \
+            -e CUSON_DATABASE_URL="$CUSON_IMAGE_DATABASE_URL" \
+            -e CUSON_JWT_SECRET="$CUSON_IMAGE_JWT_SECRET" \
+            cuson-api:ci alembic upgrade head
+          docker run --rm --network host \
+            -e CUSON_DATABASE_URL="$CUSON_IMAGE_DATABASE_URL" \
+            -e CUSON_JWT_SECRET="$CUSON_IMAGE_JWT_SECRET" \
+            -e CUSON_BOOTSTRAP_ADMIN_USERNAME="api.ci.admin" \
+            -e CUSON_BOOTSTRAP_ADMIN_DISPLAY_NAME="API CI Administrator" \
+            -e CUSON_BOOTSTRAP_ADMIN_PASSWORD="API-CI-Administrator-2026!" \
+            cuson-api:ci python -m cuson.api.bootstrap_admin
+          docker run -d --name cuson-api-ci --network host \
+            -e CUSON_DATABASE_URL="$CUSON_IMAGE_DATABASE_URL" \
+            -e CUSON_JWT_SECRET="$CUSON_IMAGE_JWT_SECRET" \
             cuson-api:ci
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:8000/health/ready; then
@@ -246,9 +279,17 @@ jobs:
           done
           curl --fail http://127.0.0.1:8000/health/ready
           curl --fail --silent http://127.0.0.1:8000/api/openapi.json > build/api-openapi.json
+          TOKEN=$(curl --fail --silent -X POST http://127.0.0.1:8000/api/v1/auth/token \
+            -H "Content-Type: application/x-www-form-urlencoded" \
+            --data-urlencode "username=api.ci.admin" \
+            --data-urlencode "password=API-CI-Administrator-2026!" | \
+            python -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
+          export CUSON_CI_ACCESS_TOKEN="$TOKEN"
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
+          from urllib.request import Request, urlopen
 
           spec = json.loads(Path("build/api-openapi.json").read_text(encoding="utf-8"))
           required_paths = (
@@ -261,7 +302,16 @@ jobs:
           missing = [path for path in required_paths if path not in spec["paths"]]
           if missing:
               raise SystemExit(f"API routes missing from OpenAPI schema: {missing}")
-          print("Authenticated CUSON API container and OpenAPI routes passed.")
+
+          request = Request(
+              "http://127.0.0.1:8000/api/v1/auth/me",
+              headers={"Authorization": f"Bearer {os.environ['CUSON_CI_ACCESS_TOKEN']}"},
+          )
+          with urlopen(request, timeout=5) as response:
+              identity = json.load(response)
+          if identity["username"] != "api.ci.admin" or identity["role"] != "admin":
+              raise SystemExit("Container login did not return the provisioned admin identity")
+          print("PostgreSQL migration, one-time admin bootstrap, container login, and OpenAPI passed.")
           PY
           docker logs cuson-api-ci
           docker stop cuson-api-ci
