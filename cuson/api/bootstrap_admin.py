@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import sys
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from .audit import record_audit
 from .db import SessionLocal
@@ -39,6 +39,7 @@ def main() -> int:
 
     session = SessionLocal()
     try:
+        session.execute(text("SELECT pg_advisory_xact_lock(1129663822)"))
         existing_users = session.scalar(select(func.count()).select_from(User)) or 0
         if existing_users:
             print(
