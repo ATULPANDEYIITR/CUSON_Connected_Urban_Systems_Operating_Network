@@ -6,6 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
+from . import __version__
+
 from .comparison import compare_scenarios
 from .engine import analyze_single_service_outages, plan_recovery, simulate
 from .io import (
@@ -81,7 +83,6 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="include UTC run details and SHA-256 hashes of scenario inputs",
     )
-    from . import __version__
     parser.add_argument("--version", action="version", version=f"CUSON {__version__}")
     return parser
 
