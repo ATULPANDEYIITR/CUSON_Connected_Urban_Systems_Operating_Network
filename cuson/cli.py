@@ -81,7 +81,8 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="include UTC run details and SHA-256 hashes of scenario inputs",
     )
-    parser.add_argument("--version", action="version", version="CUSON 1.1.0")
+    from . import __version__
+    parser.add_argument("--version", action="version", version=f"CUSON {__version__}")
     return parser
 
 
