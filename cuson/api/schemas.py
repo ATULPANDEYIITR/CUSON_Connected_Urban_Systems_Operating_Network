@@ -150,6 +150,7 @@ class CaseUpdate(APIModel):
 
 
 class CaseAssignment(APIModel):
+    expected_version: int = Field(ge=1)
     assigned_to_id: str | None = None
 
 
