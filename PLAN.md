@@ -26,7 +26,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Add server-enforced administrator, investigator, analyst, and viewer permissions with investigator case scoping and administrator-only user provisioning/assignment.
 - [x] Add PostgreSQL case records, optimistic case updates, status transitions, append-only note/analysis endpoints, persisted simulation snapshots/results, and audit history.
 - [x] Add Alembic migrations, one-time first-administrator bootstrap, API health/readiness routes, Docker Compose PostgreSQL/API services, and a non-root API image.
-- [ ] Pass PostgreSQL-backed API integration tests and CI migration, RBAC, package, and API container checks on the final branch head.
+- [x] Pass PostgreSQL-backed API integration tests and CI migration, RBAC, package, and API container checks on the final branch head (workflow run `51930450408`).
 - [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric and unit labels.
 - [x] Add unit, CLI integration, and C++ smoke tests.
 - [x] Add automated CI for Python 3.10, 3.11, 3.12, and 3.13; C++ build; CTest; and cross-language metric parity.
@@ -48,8 +48,8 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 5. **Recovery planning:** deterministic crew-constrained repair scheduling with upstream prerequisites and marginal coverage-gain ranking. Implemented and covered by tests.
 6. **Scenario comparison:** baseline-to-candidate comparison, dimensionless service deltas, and explicit portfolio additions/removals. Implemented and covered by tests.
 7. **CLI packaging:** installable console command, bundled scenario catalog, audited report export, and non-root CLI Docker image. Verified in hosted CI.
-8. **Investigation API:** named-user authentication, Argon2 password storage, token revocation, role permissions, PostgreSQL case workflow, analysis snapshots, and audit events. Implemented; final PostgreSQL integration CI is pending.
-9. **Deployment and quality gates:** Python 3.10/3.11/3.12/3.13, C++ build/CTest, installed CLI/C++ binaries, PostgreSQL migration, and API container validation. Awaiting final branch-head workflow.
+8. **Investigation API:** named-user authentication, Argon2 password storage, token revocation, role permissions, PostgreSQL case workflow, analysis snapshots, and audit events. Implemented and verified in CI.
+9. **Deployment and quality gates:** Python 3.10/3.11/3.12/3.13 (96 tests each), Alembic migration/schema check, C++ build/CTest, installed CLI/C++ binaries, fresh PostgreSQL bootstrap, API HTTP login, and Docker image validation. Passed in workflow run `51930450408`.
 10. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Existing checks retained.
 11. **External release operation:** Git tag and GitHub release remain uncreated; the connected GitHub write operations do not expose tag/release creation.
 
