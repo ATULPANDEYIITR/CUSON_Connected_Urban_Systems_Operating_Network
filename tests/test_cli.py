@@ -202,7 +202,7 @@ class CliTests(unittest.TestCase):
             payload = json.loads(target.read_text(encoding="utf-8"))
             metadata = payload["run_metadata"]
             self.assertEqual(metadata["application"], "CUSON")
-            self.assertEqual(metadata["application_version"], "1.1.0")
+            self.assertEqual(metadata["application_version"], "1.2.0")
             self.assertEqual(metadata["mode"], "simulation")
             self.assertRegex(metadata["generated_at_utc"], r"Z$")
             self.assertEqual(metadata["inputs"][0]["role"], "baseline")
