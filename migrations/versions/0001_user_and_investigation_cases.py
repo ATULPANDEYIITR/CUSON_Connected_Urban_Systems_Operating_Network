@@ -32,7 +32,6 @@ def upgrade() -> None:
             name="ck_users_role",
         ),
         sa.CheckConstraint("token_version >= 0", name="ck_users_token_version"),
-        sa.CheckConstraint("token_version >= 0", name="ck_users_token_version"),
         sa.UniqueConstraint("username", name="uq_users_username"),
     )
     op.create_index("ix_users_active_role", "users", ["is_active", "role"])
@@ -59,7 +58,6 @@ def upgrade() -> None:
             "priority IN ('low', 'normal', 'high', 'critical')",
             name="ck_cases_priority",
         ),
-        sa.CheckConstraint("version >= 1", name="ck_cases_version"),
         sa.CheckConstraint("version >= 1", name="ck_cases_version"),
         sa.UniqueConstraint("case_number", name="uq_investigation_cases_case_number"),
     )
@@ -99,10 +97,6 @@ def upgrade() -> None:
             "analysis_type IN ('simulation', 'outage', 'recovery', 'comparison')",
             name="ck_case_analyses_type",
         ),
-        sa.CheckConstraint(
-            "analysis_type IN ('simulation', 'outage', 'recovery', 'comparison')",
-            name="ck_case_analyses_type",
-        ),
         sa.Column("baseline_scenario", json_document, nullable=False),
         sa.Column("candidate_scenario", json_document, nullable=True),
         sa.Column("report", json_document, nullable=False),
@@ -133,31 +127,8 @@ def upgrade() -> None:
     )
     op.create_index("ix_login_throttles_window", "login_throttles", ["window_started_at"])
 
-    op.execute(
-        """
-        CREATE FUNCTION cuson_reject_history_mutation() RETURNS trigger AS $
-        BEGIN
-            RAISE EXCEPTION 'CUSON history records are append-only';
-        END;
-        $ LANGUAGE plpgsql;
-        CREATE TRIGGER trg_audit_events_append_only
-            BEFORE UPDATE OR DELETE ON audit_events
-            FOR EACH ROW EXECUTE FUNCTION cuson_reject_history_mutation();
-        CREATE TRIGGER trg_case_notes_append_only
-            BEFORE UPDATE OR DELETE ON case_notes
-            FOR EACH ROW EXECUTE FUNCTION cuson_reject_history_mutation();
-        CREATE TRIGGER trg_case_analyses_append_only
-            BEFORE UPDATE OR DELETE ON case_analyses
-            FOR EACH ROW EXECUTE FUNCTION cuson_reject_history_mutation();
-        """
-    )
-
 
 def downgrade() -> None:
-    op.execute("DROP TRIGGER IF EXISTS trg_case_analyses_append_only ON case_analyses")
-    op.execute("DROP TRIGGER IF EXISTS trg_case_notes_append_only ON case_notes")
-    op.execute("DROP TRIGGER IF EXISTS trg_audit_events_append_only ON audit_events")
-    op.execute("DROP FUNCTION IF EXISTS cuson_reject_history_mutation()")
     op.drop_index("ix_login_throttles_window", table_name="login_throttles")
     op.drop_table("login_throttles")
     op.drop_index("ix_audit_actor_created", table_name="audit_events")
