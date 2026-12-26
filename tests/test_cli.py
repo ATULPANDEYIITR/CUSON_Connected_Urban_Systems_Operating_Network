@@ -153,6 +153,21 @@ class CliTests(unittest.TestCase):
         self.assertIn("water-disruption.json", result.stdout)
         self.assertIn("telecom-disruption.json", result.stdout)
 
+    def test_lists_bundled_scenarios_as_json(self):
+        result = self.run_cli("--list-scenarios", "--format", "json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["scenario_count"], 4)
+        self.assertEqual(
+            {item["filename"] for item in payload["scenarios"]},
+            {
+                "default.json",
+                "grid-disruption.json",
+                "water-disruption.json",
+                "telecom-disruption.json",
+            },
+        )
+
     def test_list_scenarios_can_be_written_to_file(self):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "catalog.txt"
