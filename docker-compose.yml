@@ -28,9 +28,6 @@ services:
       CUSON_ACCESS_TOKEN_MINUTES: ${CUSON_ACCESS_TOKEN_MINUTES:-20}
       CUSON_LOGIN_WINDOW_SECONDS: ${CUSON_LOGIN_WINDOW_SECONDS:-900}
       CUSON_LOGIN_MAX_ATTEMPTS: ${CUSON_LOGIN_MAX_ATTEMPTS:-8}
-      CUSON_BOOTSTRAP_ADMIN_USERNAME: ${CUSON_BOOTSTRAP_ADMIN_USERNAME:-}
-      CUSON_BOOTSTRAP_ADMIN_DISPLAY_NAME: ${CUSON_BOOTSTRAP_ADMIN_DISPLAY_NAME:-}
-      CUSON_BOOTSTRAP_ADMIN_PASSWORD: ${CUSON_BOOTSTRAP_ADMIN_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
@@ -42,6 +39,23 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  bootstrap:
+    profiles: ["bootstrap"]
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    entrypoint: ["python", "-m", "cuson.api.bootstrap_admin"]
+    restart: "no"
+    environment:
+      CUSON_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cuson}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cuson}
+      CUSON_JWT_SECRET: ${CUSON_JWT_SECRET:?Set CUSON_JWT_SECRET in .env}
+      CUSON_BOOTSTRAP_ADMIN_USERNAME: ${CUSON_BOOTSTRAP_ADMIN_USERNAME:?Set CUSON_BOOTSTRAP_ADMIN_USERNAME in .env}
+      CUSON_BOOTSTRAP_ADMIN_DISPLAY_NAME: ${CUSON_BOOTSTRAP_ADMIN_DISPLAY_NAME:?Set CUSON_BOOTSTRAP_ADMIN_DISPLAY_NAME in .env}
+      CUSON_BOOTSTRAP_ADMIN_PASSWORD: ${CUSON_BOOTSTRAP_ADMIN_PASSWORD:?Set CUSON_BOOTSTRAP_ADMIN_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   cuson-postgres-data:
