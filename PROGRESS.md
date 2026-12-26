@@ -21,7 +21,7 @@
 - [x] Added server-side role permissions for admin, investigator, analyst, and viewer; investigators are scoped to cases they created or were assigned.
 - [x] Added PostgreSQL investigation cases, case assignments, optimistic version updates, status transitions, append-only notes/analyses, persisted scenario snapshots/results, and audit history.
 - [x] Added Alembic migration, explicit one-time first-admin bootstrap, API liveness/readiness routes, non-root API image, and PostgreSQL/API Compose stack.
-- [x] Added API integration tests and CI checks for PostgreSQL migrations, role checks, analysis persistence, and API container startup. Final branch-head verification is pending.
+- [ ] Final hosted CI run for PostgreSQL migrations, RBAC, analysis persistence, and API container startup. Workflow verification is pending.
 
 - [x] Added `--compare-with` for deterministic baseline-to-candidate scenario analysis. Reports city-wide weighted coverage and mean availability deltas, dimensionless service-level changes, status transitions, and service additions/removals.
 - [x] Added eight scenario comparison unit and CLI integration tests, including same-scenario zero deltas, unit-label changes, service portfolio changes, deterministic reports, input immutability, and invalid candidate handling.
@@ -69,6 +69,12 @@
 - `c533f14` `fix: honor configured dependency thresholds in recovery plan`
 
 Earlier implementation, validation, CI security, and documentation commits remain in the branch history.
+
+## CUSON 1.2.0 authenticated API validation
+
+- Added PostgreSQL-backed tests for user authentication, throttling, token revocation, user/role management, case ownership/assignment, optimistic updates, append-only notes/analyses, stored simulation snapshots, audit, request limits, and first-admin bootstrap refusal.
+- Added CI PostgreSQL service, Alembic migration, four-version API test execution, and API-container/OpenAPI smoke checks.
+- Final branch-head workflow has not yet completed; test totals and pass/fail results will be recorded only after GitHub Actions reports success.
 
 ## CUSON 1.1.0 packaging and deployment CI
 
