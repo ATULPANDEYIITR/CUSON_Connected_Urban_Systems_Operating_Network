@@ -1,6 +1,6 @@
 # CUSON deployment guide
 
-CUSON 1.1.0 is an offline command-line planning application. It does not require a database, API key, network connection at runtime, background worker, or hosted control plane. The supported deployment units are an isolated Python installation or the supplied Docker image.
+CUSON 1.2.0 is an offline command-line planning application. It does not require a database, API key, network connection at runtime, background worker, or hosted control plane. The supported deployment units are an isolated Python installation or the supplied Docker image.
 
 ## Supported runtime
 
@@ -89,24 +89,89 @@ cmake --install build --prefix .\install
 
 The C++ executable is a reference implementation of the built-in baseline. Scenario JSON loading, catalog listing, comparison, outage analysis, and recovery scheduling are provided by the Python command.
 
+## PostgreSQL and authenticated API
+
+The API is an optional application profile. It requires PostgreSQL 17 or later and the `api` dependency extra. The example Compose deployment binds both PostgreSQL and API ports to `127.0.0.1`; configure a trusted HTTPS reverse proxy before allowing remote access.
+
+### Configure secrets
+
+Copy the environment template:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Generate two independent random hexadecimal values (the database password can be used directly in the example connection URL because it contains only hex characters):
+
+```powershell
+python -c "import secrets; print(secrets.token_hex(32))"
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Put the first value in `POSTGRES_PASSWORD` and the second in `CUSON_JWT_SECRET`. Replace the initial administrator display name, username, and password. Keep `.env` out of source control.
+
+### Start PostgreSQL and build the API
+
+```powershell
+docker compose build api
+docker compose up -d db
+docker compose run --rm api alembic upgrade head
+docker compose run --rm api python -m cuson.api.bootstrap_admin
+docker compose up -d api
+docker compose ps
+```
+
+The bootstrap command succeeds only when the database contains no users. It creates the first administrator from the explicit `CUSON_BOOTSTRAP_ADMIN_*` environment values. There are no default credentials. Remove or clear `CUSON_BOOTSTRAP_ADMIN_PASSWORD` from the deployment environment after the one-time bootstrap.
+
+The API is available locally at:
+
+- Interactive documentation: `http://127.0.0.1:8000/api/docs`
+- Readiness: `http://127.0.0.1:8000/health/ready`
+- Liveness: `http://127.0.0.1:8000/health/live`
+
+See [API.md](API.md) for login, role permissions, user provisioning, case management, analysis storage, and audit endpoints.
+
+### User administration and first sign-in
+
+Sign in using the bootstrap administrator at `POST /api/v1/auth/token` with form-encoded username and password. Use the returned bearer token to create investigator, analyst, and viewer accounts through `POST /api/v1/users`. Role changes and account deactivation revoke existing tokens.
+
+### Migrations, backups and upgrades
+
+Back up PostgreSQL before applying a migration:
+
+```bash
+docker compose exec -T db pg_dump -U cuson -d cuson > cuson-backup.sql
+docker compose run --rm api alembic upgrade head
+```
+
+Restore a backup only after stopping writes and confirming the target database:
+
+```bash
+cat cuson-backup.sql | docker compose exec -T db psql -U cuson -d cuson
+```
+
+The named Docker volume `cuson-postgres-data` persists when containers are stopped or recreated. `docker compose down -v` deletes that volume and therefore deletes the database. Do not use `-v` unless permanent deletion is intended.
+
+The Compose file exposes PostgreSQL only on loopback. Use a private network and a managed secret store in production. Terminate TLS at a trusted reverse proxy, keep API/DB ports private, restrict PostgreSQL administration, and test backups/restores. Do not expose the API directly to the public internet.
+
 ## Docker deployment
 
 Build the image:
 
 ```bash
-docker build -t cuson:1.1.0 .
+docker build -t cuson:1.2.0 .
 ```
 
 Run the built-in baseline:
 
 ```bash
-docker run --rm cuson:1.1.0 --format json
+docker run --rm cuson:1.2.0 --format json
 ```
 
 List the bundled scenarios:
 
 ```bash
-docker run --rm cuson:1.1.0 --list-scenarios
+docker run --rm cuson:1.2.0 --list-scenarios
 ```
 
 To use a custom scenario and write a report to a host-mounted directory, create local input and output directories first. The container runs as UID/GID 10001 rather than root. The mounted output directory must be writable by that identity (or the container must be run with a suitable non-root UID/GID for the host).
@@ -115,7 +180,7 @@ To use a custom scenario and write a report to a host-mounted directory, create 
 docker run --rm \
   --mount type=bind,src="$(pwd)/scenarios",dst=/workspace/scenarios,readonly \
   --mount type=bind,src="$(pwd)/reports",dst=/workspace/reports \
-  cuson:1.1.0 \
+  cuson:1.2.0 \
   --scenario /workspace/scenarios/grid-disruption.json \
   --plan-recovery --crews 2 --format json --include-metadata \
   --output /workspace/reports/recovery.json
@@ -126,7 +191,7 @@ For a custom topology comparison:
 ```bash
 docker run --rm \
   --mount type=bind,src="$(pwd)/scenarios",dst=/workspace/scenarios,readonly \
-  cuson:1.1.0 \
+  cuson:1.2.0 \
   --scenario /workspace/scenarios/default.json \
   --compare-with /workspace/scenarios/grid-disruption.json \
   --format json --include-metadata
@@ -159,7 +224,7 @@ cuson --version
 
 To roll back, check out the intended reviewed commit or install the previously retained wheel in the same environment. Preserve scenario inputs and report artifacts separately from the application installation.
 
-For Docker, use immutable image tags for each approved build, such as `cuson:1.1.0`, and retain the prior image until the new image has passed acceptance testing.
+For Docker, use immutable image tags for each approved build, such as `cuson:1.2.0`, and retain the prior image until the new image has passed acceptance testing.
 
 ## Operations and limitations
 
@@ -169,7 +234,7 @@ For Docker, use immutable image tags for each approved build, such as `cuson:1.1
 - Outage sensitivity is a deterministic one-at-a-time what-if exercise, not an outage probability.
 - Recovery planning is a greedy scheduling heuristic, not a proven optimal plan or an operational work order.
 - Scenario comparison uses dimensionless coverage and availability ratios. City-wide values are affected by service membership and priority weights.
-- There is no hosted web service, database, authentication system, or multi-user tenancy in this release.
+- The optional API is single-tenant and does not provide organization-level isolation, MFA, SSO, live sensor ingestion, or infrastructure control.
 
 Before using results in formal planning, have domain owners review scenario assumptions, units, dependency thresholds, service priorities, and data provenance. Do not use CUSON output as the sole basis for emergency, clinical, utility, transport, or public-safety decisions.
 
