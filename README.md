@@ -98,6 +98,7 @@ py -3.13 -m venv .venv
 python -m pip install .
 cuson --version
 cuson --list-scenarios
+cuson --list-scenarios --format json
 ```
 
 The package contains the four bundled examples, so the installed command can run outside the repository checkout. The runtime uses only the Python standard library.
