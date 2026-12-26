@@ -63,6 +63,32 @@ cuson --version
 
 The wheel is pure Python and contains the packaged JSON example scenarios and scenario schema. The C++ reference executable is built separately with CMake.
 
+
+## Install the C++ reference executable
+
+The C++ program can be installed separately from the Python package:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+cmake --install build --prefix ./install
+./install/bin/cuson --version
+./install/bin/cuson --json
+```
+
+On Windows PowerShell:
+
+```powershell
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build --output-on-failure
+cmake --install build --prefix .\install
+.\install\bin\cuson.exe --version
+```
+
+The C++ executable is a reference implementation of the built-in baseline. Scenario JSON loading, catalog listing, comparison, outage analysis, and recovery scheduling are provided by the Python command.
+
 ## Docker deployment
 
 Build the image:
