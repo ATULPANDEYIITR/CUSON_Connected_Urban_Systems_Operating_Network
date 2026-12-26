@@ -87,8 +87,13 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _render_scenario_catalog() -> str:
+def _render_scenario_catalog(output_format: str) -> str:
     scenarios = list_available_scenarios()
+    if output_format == "json":
+        return render_json({
+            "scenario_count": len(scenarios),
+            "scenarios": scenarios,
+        })
     lines = ["Bundled CUSON scenarios:"]
     for item in scenarios:
         lines.append(
@@ -111,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.list_scenarios:
-            output = _render_scenario_catalog()
+            output = _render_scenario_catalog(args.format)
             if args.output is not None:
                 output_path = _resolve_path(args.output)
                 protected_scenarios = [
