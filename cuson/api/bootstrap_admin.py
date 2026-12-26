@@ -33,8 +33,12 @@ def main() -> int:
             password=password,
             role="admin",
         )
-    except Exception as exc:
-        print(f"Invalid bootstrap administrator settings: {exc}", file=sys.stderr)
+    except Exception:
+        print(
+            "Invalid bootstrap administrator settings. Check username, display name, "
+            "and password policy; submitted values are not logged.",
+            file=sys.stderr,
+        )
         return 2
 
     session = SessionLocal()
@@ -69,7 +73,10 @@ def main() -> int:
         return 0
     except Exception as exc:
         session.rollback()
-        print(f"Administrator bootstrap failed: {exc}", file=sys.stderr)
+        print(
+            f"Administrator bootstrap failed ({type(exc).__name__}); details are withheld.",
+            file=sys.stderr,
+        )
         return 1
     finally:
         session.close()
