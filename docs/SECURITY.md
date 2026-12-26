@@ -54,7 +54,7 @@ All outputs depend on user-supplied scenario capacities, demand, dependencies, t
 - A recovery plan is a greedy heuristic, not an optimized work order.
 - A scenario comparison is affected by differences in service membership and priority weights.
 - Unit labels are not dimensionally validated or converted.
-- The API is single-tenant. It has no organization isolation, MFA, SSO, external identity provider, or password recovery workflow in this release.
+- The API is single-tenant. It has no organization isolation, MFA, SSO, external identity provider, or self-service password recovery in this release; password resets are administrator-managed.
 - Notes, case analysis inputs/results, and case audit records have no mutation routes. Database administrators can still modify database contents; restrict direct database access.
 - The application does not encrypt case JSON at the field level. Protect PostgreSQL storage, backups, environment secrets, and network transport using infrastructure controls.
 - No output should be connected directly to live infrastructure controls.
