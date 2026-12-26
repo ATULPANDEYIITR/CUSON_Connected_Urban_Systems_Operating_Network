@@ -3,3 +3,4 @@ include CHANGELOG.md
 include PLAN.md
 include PROGRESS.md
 recursive-include cuson/data *.json
+recursive-include docs *.md
