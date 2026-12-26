@@ -273,7 +273,12 @@ def update_case(
         object_id=case.id,
         case_id=case.id,
         actor_user_id=user.id,
-        details={"changed_fields": sorted(changes), "version": expected_version + 1},
+        details={
+            "changed_fields": sorted(changes),
+            "status": case.status,
+            "priority": case.priority,
+            "version": expected_version + 1,
+        },
     )
     session.commit()
     session.refresh(case)
