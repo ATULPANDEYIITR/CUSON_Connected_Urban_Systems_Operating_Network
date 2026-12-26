@@ -239,6 +239,12 @@ class CUSONAPITests(unittest.TestCase):
         stale = self.client.get("/api/v1/auth/me", headers=self.investigator)
         self.assertEqual(stale.status_code, 401)
 
+    def test_logout_revokes_current_access_token(self):
+        response = self.client.post("/api/v1/auth/logout", headers=self.viewer)
+        self.assertEqual(response.status_code, 204)
+        stale = self.client.get("/api/v1/auth/me", headers=self.viewer)
+        self.assertEqual(stale.status_code, 401)
+
     def test_password_change_invalidates_old_access_token(self):
         changed = self.client.post(
             "/api/v1/auth/change-password",
@@ -327,7 +333,7 @@ class CUSONAPITests(unittest.TestCase):
             headers=self.investigator,
             json={"body": "Rewritten note"},
         )
-        self.assertEqual(edit.status_code, 405)
+        self.assertEqual(edit.status_code, 404)
         audit = self.client.get(
             f"/api/v1/cases/{case['id']}/audit",
             headers=self.investigator,
