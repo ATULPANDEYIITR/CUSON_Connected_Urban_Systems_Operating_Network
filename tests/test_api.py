@@ -12,7 +12,7 @@ from pathlib import Path
 import unittest
 
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 
 os.environ.setdefault(
     "CUSON_DATABASE_URL",
@@ -432,6 +432,52 @@ class CUSONAPITests(unittest.TestCase):
             },
         )
         self.assertEqual(analysis.status_code, 403)
+
+
+    def test_oversized_api_request_is_rejected_before_route_processing(self):
+        response = self.client.post(
+            "/api/v1/auth/token",
+            content=b"x" * (3 * 1024 * 1024 + 1),
+            headers={"Content-Type": "application/octet-stream"},
+        )
+        self.assertEqual(response.status_code, 413)
+
+    def test_investigator_cannot_update_case_outside_ownership_scope(self):
+        case = self.create_case(self.investigator)
+        response = self.client.patch(
+            f"/api/v1/cases/{case['id']}",
+            headers=self.investigator2,
+            json={"expected_version": 1, "priority": "critical"},
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_administrator_bootstrap_refuses_populated_database(self):
+        import os
+        from cuson.api.bootstrap_admin import main as bootstrap_admin
+
+        previous = {
+            name: os.environ.get(name)
+            for name in (
+                "CUSON_BOOTSTRAP_ADMIN_USERNAME",
+                "CUSON_BOOTSTRAP_ADMIN_DISPLAY_NAME",
+                "CUSON_BOOTSTRAP_ADMIN_PASSWORD",
+            )
+        }
+        os.environ["CUSON_BOOTSTRAP_ADMIN_USERNAME"] = "second.admin"
+        os.environ["CUSON_BOOTSTRAP_ADMIN_DISPLAY_NAME"] = "Second Administrator"
+        os.environ["CUSON_BOOTSTRAP_ADMIN_PASSWORD"] = "Second-Administrator-2026!"
+        try:
+            self.assertEqual(bootstrap_admin(), 3)
+        finally:
+            for name, value in previous.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+        with SessionLocal() as session:
+            self.assertIsNone(
+                session.scalar(select(User).where(User.username == "second.admin"))
+            )
 
     def test_admin_can_review_global_audit_events(self):
         case = self.create_case()
