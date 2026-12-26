@@ -32,6 +32,7 @@ def upgrade() -> None:
             name="ck_users_role",
         ),
         sa.CheckConstraint("token_version >= 0", name="ck_users_token_version"),
+        sa.CheckConstraint("token_version >= 0", name="ck_users_token_version"),
         sa.UniqueConstraint("username", name="uq_users_username"),
     )
     op.create_index("ix_users_active_role", "users", ["is_active", "role"])
@@ -58,6 +59,7 @@ def upgrade() -> None:
             "priority IN ('low', 'normal', 'high', 'critical')",
             name="ck_cases_priority",
         ),
+        sa.CheckConstraint("version >= 1", name="ck_cases_version"),
         sa.CheckConstraint("version >= 1", name="ck_cases_version"),
         sa.UniqueConstraint("case_number", name="uq_investigation_cases_case_number"),
     )
@@ -93,6 +95,10 @@ def upgrade() -> None:
         sa.Column("case_id", sa.String(length=36), sa.ForeignKey("investigation_cases.id", ondelete="CASCADE"), nullable=False),
         sa.Column("author_id", sa.String(length=36), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=False),
         sa.Column("analysis_type", sa.String(length=24), nullable=False),
+        sa.CheckConstraint(
+            "analysis_type IN ('simulation', 'outage', 'recovery', 'comparison')",
+            name="ck_case_analyses_type",
+        ),
         sa.CheckConstraint(
             "analysis_type IN ('simulation', 'outage', 'recovery', 'comparison')",
             name="ck_case_analyses_type",
