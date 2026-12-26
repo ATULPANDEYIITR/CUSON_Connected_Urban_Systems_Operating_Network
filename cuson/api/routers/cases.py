@@ -299,8 +299,27 @@ def assign_case(
                 detail="Assignee must be an active investigator",
             )
     previous_assignee = case.assigned_to_id
+    new_version = body.expected_version + 1
+    result = session.execute(
+        update(InvestigationCase)
+        .where(
+            InvestigationCase.id == case.id,
+            InvestigationCase.version == body.expected_version,
+        )
+        .values(
+            assigned_to_id=body.assigned_to_id,
+            version=new_version,
+            updated_at=func.now(),
+        )
+    )
+    if result.rowcount != 1:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Case was modified by another request; reload it and retry",
+        )
     case.assigned_to_id = body.assigned_to_id
-    case.version += 1
+    case.version = new_version
     record_audit(
         session,
         action="cases.assigned",
