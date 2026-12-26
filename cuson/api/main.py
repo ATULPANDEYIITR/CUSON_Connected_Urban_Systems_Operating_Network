@@ -9,7 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from .. import __version__
 from .db import SessionLocal
-from .routers import auth, cases, users
+from .routers import audit, auth, cases, users
 
 
 app = FastAPI(
@@ -27,6 +27,7 @@ app = FastAPI(
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(users.router, prefix="/api/v1")
 app.include_router(cases.router, prefix="/api/v1")
+app.include_router(audit.router, prefix="/api/v1")
 
 
 @app.middleware("http")
