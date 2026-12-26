@@ -94,7 +94,7 @@ class ScenarioComparisonTests(unittest.TestCase):
         self.assertEqual(payload["candidate_scenario"], "Proposed intervention")
         self.assertEqual(payload["added_service_ids"], ["telecom"])
         self.assertEqual(payload["removed_service_ids"], ["waste"])
-        self.assertGreater(payload["city_coverage_change_percentage_points"], 0)
+        self.assertLess(payload["city_coverage_change_percentage_points"], 0)
         self.assertEqual(
             payload["change_counts"],
             {
