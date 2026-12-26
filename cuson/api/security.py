@@ -26,7 +26,8 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, encoded_hash: str) -> bool:
     try:
         return _password_hasher.verify(password, encoded_hash)
-    except (ValueError, TypeError):
+    except Exception:
+        # A malformed stored hash must fail closed rather than produce a 500.
         return False
 
 
