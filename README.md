@@ -198,6 +198,7 @@ python main.py --scenario scenarios/default.json --compare-with scenarios/grid-d
 The `--scenario` file is the baseline and `--compare-with` is the candidate. The report compares city-wide priority-weighted coverage and mean effective availability, then identifies service-level improvements, regressions, availability-only changes, additions, and removals. Shared services are matched by service ID.
 
 Service coverage and effective availability are dimensionless ratios, so their changes can be compared without adding unlike physical quantities. Capacity and demand values are not subtracted or converted. The report retains both unit labels when a service's unit changes. A city-wide score can also change when service membership or priority weights change; inspect the portfolio counts and per-service results before attributing a difference to an intervention. Positive percentage-point changes indicate improvement. This deterministic comparison is not a forecast.
+
 ## Simulation model
 
 CUSON evaluates upstream services before downstream services. Independent service availability is the configured `availability` fraction. For each dependency, the upstream effective availability is compared with the configured minimum:
