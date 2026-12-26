@@ -6,7 +6,7 @@ The API is a single-tenant service: users in one deployment work in the same cas
 
 ## Authentication
 
-The API uses OAuth2 password-form sign-in and short-lived signed bearer access tokens. Passwords are hashed with Argon2 before persistence. The JWT signing key is read from `CUSON_JWT_SECRET`, must be at least 32 characters, and should be generated from a cryptographically secure random source.
+The API uses OAuth2 password-form sign-in and short-lived signed bearer access tokens. Passwords are hashed with Argon2 before persistence. The JWT signing key is read from `CUSON_JWT_SECRET`, must be at least 32 characters, and should be generated from a cryptographically secure random source. The initial bootstrap password is supplied only to the one-off Compose bootstrap profile, not the long-running API service.
 
 - Token endpoint: `POST /api/v1/auth/token`
 - Current identity: `GET /api/v1/auth/me`
