@@ -186,6 +186,18 @@ The report contains start and end hours, assigned crew numbers, prerequisite ser
 
 This method is a scheduling heuristic, not a proven optimal resource-constrained schedule. It assumes each repair runs for its full configured duration without interruption, crews remain available for the entire task, and each repaired service returns to 100% independent availability. It does not model travel time, shifts, fatigue, spare parts, geographic distance, repair uncertainty, or partial repairs. Example repair durations and crew requirements are synthetic assumptions.
 
+## Scenario comparison
+
+Compare a reference scenario with a proposed intervention, alternative design, or disruption scenario:
+
+```bash
+python main.py --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json
+python main.py --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json --format json
+```
+
+The `--scenario` file is the baseline and `--compare-with` is the candidate. The report compares city-wide priority-weighted coverage and mean effective availability, then identifies service-level improvements, regressions, availability-only changes, additions, and removals. Shared services are matched by service ID.
+
+Service coverage and effective availability are dimensionless ratios, so their changes can be compared without adding unlike physical quantities. Capacity and demand values are not subtracted or converted. The report retains both unit labels when a service's unit changes. A city-wide score can also change when service membership or priority weights change; inspect the portfolio counts and per-service results before attributing a difference to an intervention. Positive percentage-point changes indicate improvement. This deterministic comparison is not a forecast.
 ## Simulation model
 
 CUSON evaluates upstream services before downstream services. Independent service availability is the configured `availability` fraction. For each dependency, the upstream effective availability is compared with the configured minimum:
@@ -229,6 +241,7 @@ The command exits with code `0` on success and code `2` for invalid input or sce
 ├── .github/workflows/ci.yml     # automated Python and C++ checks
 ├── cuson/
 │   ├── cli.py                   # Python command-line interface
+│   ├── comparison.py             # baseline-to-candidate scenario comparison
 │   ├── engine.py                # graph evaluation and report calculations
 │   ├── io.py                    # bounded JSON input and report formatting
 │   └── models.py                # domain types and validation
@@ -241,6 +254,7 @@ The command exits with code `0` on success and code `2` for invalid input or sce
 │   └── scenario.schema.json     # JSON Schema for scenario authoring
 ├── tests/
 │   ├── test_cli.py              # command-line integration tests
+│   ├── test_comparison.py        # scenario comparison and CLI regression tests
 │   └── test_engine.py           # validation and simulation unit tests
 ├── CMakeLists.txt               # C++17 build and CTest definitions
 ├── main.cpp                     # C++ reference simulator
@@ -269,7 +283,7 @@ GitHub Actions tests Python 3.10, 3.12, and 3.13, builds the C++ application, ru
 
 ## Configuration
 
-No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use one of `--validate-only`, `--analyze-outages`, or `--plan-recovery` for the corresponding analysis mode. These modes cannot be combined. The `--crews` option is only valid with `--plan-recovery`.
+No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use one of `--validate-only`, `--analyze-outages`, `--plan-recovery`, or `--compare-with CANDIDATE` for the corresponding analysis mode. In comparison mode, `--scenario` is the baseline and `--compare-with` is the candidate. These modes cannot be combined. The `--crews` option is only valid with `--plan-recovery`.
 
 `requirements.txt` is intentionally package-free because all runtime and test functionality uses the Python standard library.
 
