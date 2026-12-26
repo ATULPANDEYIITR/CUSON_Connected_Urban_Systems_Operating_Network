@@ -127,6 +127,7 @@ Configure and build:
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
+cmake --install build --prefix ./install
 ```
 
 Run the reference simulation:
@@ -134,9 +135,10 @@ Run the reference simulation:
 ```bash
 ./build/cuson
 ./build/cuson --json
+./install/bin/cuson --version
 ```
 
-On Windows, the executable is normally `build/Release/cuson.exe` for multi-configuration generators or `build/cuson.exe` for single-configuration generators.
+On Windows, the build executable is normally `build/Release/cuson.exe` for multi-configuration generators or `build/cuson.exe` for single-configuration generators. The installed executable is under `install/bin/cuson.exe`.
 
 The C++ executable demonstrates the built-in baseline dependency model. Scenario-file parsing, validation, and custom scenario authoring are currently provided by the Python application. Both implementations use the same baseline service data, unit labels, and weighted-coverage formula.
 
