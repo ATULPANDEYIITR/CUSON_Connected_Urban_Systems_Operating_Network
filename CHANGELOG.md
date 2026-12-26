@@ -6,6 +6,15 @@ All notable changes to CUSON are recorded here.
 
 ### Added
 
+- Added optional FastAPI service with named-user authentication, Argon2 password hashing, short-lived JWT access tokens, logout/password-change revocation, and PostgreSQL-backed login throttling.
+- Added administrator-managed users and roles (admin, investigator, analyst, viewer), case-level access scope, investigator assignment, optimistic case version checks, and validated status transitions.
+- Added PostgreSQL-backed investigation cases, append-only note and analysis records, scenario input snapshots, stored simulation/outage/recovery/comparison reports, and audit history.
+- Added Alembic schema migrations, one-time first-administrator bootstrap, PostgreSQL/API Docker Compose deployment, non-root API image, readiness/liveness endpoints, and API documentation.
+- Added PostgreSQL integration tests for authentication, lockout/throttling, role permissions, user lifecycle, case workflows, analysis storage, and audit access.
+
+
+### Added
+
 - Added an installable `cuson` console command and packaged copies of the scenario examples and JSON Schema.
 - Added `--list-scenarios`, atomic report-file output with `--output`, and opt-in run metadata with scenario SHA-256 hashes.
 - Added a non-root Docker image, deployment instructions, architecture documentation, and security boundary notes.
