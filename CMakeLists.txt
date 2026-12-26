@@ -19,3 +19,6 @@ if(BUILD_TESTING)
     add_test(NAME cuson_json_output COMMAND cuson --json)
     set_tests_properties(cuson_json_output PROPERTIES PASS_REGULAR_EXPRESSION "Connected city baseline")
 endif()
+
+include(GNUInstallDirs)
+install(TARGETS cuson RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
