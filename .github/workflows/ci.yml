@@ -195,7 +195,7 @@ jobs:
           metadata = report["run_metadata"]
           if report["service_count"] != 7:
               raise SystemExit("Installed CLI did not load the bundled baseline")
-          if metadata["application_version"] != "1.1.0":
+          if metadata["application_version"] != "1.2.0":
               raise SystemExit("Installed package version does not match")
           if len(metadata["inputs"][0]["sha256"]) != 64:
               raise SystemExit("Scenario SHA-256 digest is missing or malformed")
@@ -217,7 +217,7 @@ jobs:
           report = json.loads(Path("build/docker-report.json").read_text(encoding="utf-8"))
           if report["service_count"] != 7:
               raise SystemExit("Container did not load the bundled baseline")
-          if report["run_metadata"]["application_version"] != "1.1.0":
+          if report["run_metadata"]["application_version"] != "1.2.0":
               raise SystemExit("Container application version mismatch")
           print("Docker image runs as non-root and produced a valid simulation report.")
           PY
