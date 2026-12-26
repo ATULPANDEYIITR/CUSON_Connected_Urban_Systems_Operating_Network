@@ -129,6 +129,7 @@ def update_user(
     if target is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     changes = body.model_dump(exclude_unset=True)
+    changes = {field: value for field, value in changes.items() if value is not None}
     if not changes:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="No changes supplied")
     next_role = changes.get("role")
