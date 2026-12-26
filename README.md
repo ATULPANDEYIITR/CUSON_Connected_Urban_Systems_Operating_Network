@@ -336,7 +336,7 @@ The API exposes interactive documentation at `/api/docs`, OpenAPI at `/api/opena
 
 ## Development and testing
 
-The offline CLI and simulation engine use the Python standard library. To run the full test suite, including authenticated API integration tests, install the optional API and test dependencies and configure a **disposable PostgreSQL test database**. The API test suite clears its own test tables between tests; never point it at a production database.
+The offline CLI and simulation engine use the Python standard library. To run the full test suite, including authenticated API integration tests, install the optional API and test dependencies and configure a **disposable PostgreSQL test database**. The API test suite clears its fixture tables between tests; never point it at a production database.
 
 ```bash
 python -m pip install ".[api,test]"
