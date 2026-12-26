@@ -10,6 +10,7 @@ All notable changes to CUSON are recorded here.
 - Added `--list-scenarios`, atomic report-file output with `--output`, and opt-in run metadata with scenario SHA-256 hashes.
 - Added a non-root Docker image, deployment instructions, architecture documentation, and security boundary notes.
 - Added CI smoke checks for installed-package use, packaged scenario data, report export, and Docker execution.
+- Expanded the compatibility matrix to Python 3.10, 3.11, 3.12, and 3.13; aligned the Python and C++ CLI version identifiers at 1.1.0.
 - Added deterministic baseline-to-candidate scenario comparison with city-wide coverage deltas, service-level change classifications, and added/removed service reporting.
 - Added one-at-a-time complete service outage sensitivity analysis with city-wide coverage loss and downstream impact rankings.
 - Added deterministic dependency-aware recovery scheduling with crew limits, repair durations, prerequisite checks, and modeled coverage-gain ranking.
