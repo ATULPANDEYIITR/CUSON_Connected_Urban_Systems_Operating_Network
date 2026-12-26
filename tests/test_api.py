@@ -159,6 +159,21 @@ class CUSONAPITests(unittest.TestCase):
         self.assertEqual(response.json()["username"], "investigator")
         self.assertEqual(response.json()["role"], "investigator")
 
+
+    def test_login_rejects_oversized_credentials_before_password_verification(self):
+        too_long_username = self.client.post(
+            "/api/v1/auth/token",
+            data={"username": "x" * 65, "password": "unused-password"},
+        )
+        too_long_password = self.client.post(
+            "/api/v1/auth/token",
+            data={"username": "admin", "password": "x" * 129},
+        )
+        self.assertEqual(too_long_username.status_code, 401)
+        self.assertEqual(too_long_password.status_code, 401)
+        self.assertEqual(too_long_username.json()["detail"], "Incorrect username or password")
+        self.assertEqual(too_long_password.json()["detail"], "Incorrect username or password")
+
     def test_invalid_login_and_persistent_throttle(self):
         for _ in range(3):
             response = self.client.post(
