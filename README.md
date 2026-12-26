@@ -108,7 +108,7 @@ cuson --list-scenarios
 cuson --list-scenarios --format json
 ```
 
-The package contains the four bundled examples, so the installed command can run outside the repository checkout. The runtime uses only the Python standard library.
+The package contains the four bundled examples, so the installed command can run outside the repository checkout. The CLI runtime uses only the Python standard library.
 
 Export a report with reproducibility metadata:
 
