@@ -90,9 +90,22 @@ Pull-request workflow run `51930450408` completed with conclusion `success` on 2
 Workflow: https://github.com/ATULPANDEYIITR/CUSON_Connected_Urban_Systems_Operating_Network/actions/runs/51930450408.
 ## CUSON 1.2.0 authenticated API validation
 
-- Added PostgreSQL-backed tests for user authentication, throttling, token revocation, user/role management, case ownership/assignment, optimistic updates, append-only notes/analyses, stored simulation snapshots, audit, request limits, and first-admin bootstrap refusal.
-- Added CI PostgreSQL service, Alembic migration, four-version API test execution, and API-container/OpenAPI smoke checks.
-- Final branch-head workflow has not yet completed; test totals and pass/fail results will be recorded only after GitHub Actions reports success.
+Pull-request workflow run `51930450408` completed with conclusion `success` on 26 December 2026 for branch head `8871a360f08758eecec5f71da90eec7751e2e56a`.
+
+- Python 3.10: 96 tests passed.
+- Python 3.11: 96 tests passed.
+- Python 3.12: 96 tests passed.
+- Python 3.13: 96 tests passed.
+- PostgreSQL 17 service, Alembic migration, and `alembic check` schema-drift validation: passed in all four matrix jobs.
+- C++17 configure/build and 3/3 CTest checks: passed in all four jobs.
+- Installed C++ executable, outage and recovery smoke checks: passed.
+- Python/C++ baseline metric parity: passed on Python 3.12.
+- Installed Python package and report export outside the source checkout: passed.
+- Docker Compose configuration: passed.
+- Authenticated API Docker acceptance: migrated a fresh PostgreSQL database, created the initial administrator in a short-lived bootstrap container, started the API, completed HTTP bearer-token login, and verified the admin identity and OpenAPI routes.
+- CLI Docker image: non-root startup and JSON report output passed.
+
+Workflow: https://github.com/ATULPANDEYIITR/CUSON_Connected_Urban_Systems_Operating_Network/actions/runs/51930450408.
 
 ## CUSON 1.1.0 packaging and deployment CI
 
