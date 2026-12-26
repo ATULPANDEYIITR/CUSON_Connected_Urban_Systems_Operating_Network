@@ -1,3 +1,4 @@
-# CUSON CLI/runtime and test foundations use the Python standard library.
+# The offline CUSON CLI has no runtime dependencies beyond the Python standard library.
 # Install the optional authenticated API with: python -m pip install ".[api]"
-# API test dependencies are in the test extra: python -m pip install ".[api,test]"
+# Run PostgreSQL-backed API tests with: python -m pip install ".[api,test]"
+# API integration tests require a disposable PostgreSQL test database.
