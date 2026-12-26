@@ -160,3 +160,58 @@ jobs:
 
           print("Python and C++ baseline metrics and units agree.")
           PY
+
+      - name: Verify installable package and report export
+        if: matrix.python-version == '3.12'
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps .
+          cd "$RUNNER_TEMP"
+          cuson --version
+          cuson --list-scenarios > cuson-scenarios.txt
+          cuson --format json --include-metadata --output "$RUNNER_TEMP/cuson-installed-report.json"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          catalog = Path("cuson-scenarios.txt").read_text(encoding="utf-8")
+          for filename in (
+              "default.json",
+              "grid-disruption.json",
+              "water-disruption.json",
+              "telecom-disruption.json",
+          ):
+              if filename not in catalog:
+                  raise SystemExit(f"Packaged scenario missing from catalog: {filename}")
+
+          report = json.loads(
+              Path("cuson-installed-report.json").read_text(encoding="utf-8")
+          )
+          metadata = report["run_metadata"]
+          if report["service_count"] != 7:
+              raise SystemExit("Installed CLI did not load the bundled baseline")
+          if metadata["application_version"] != "1.1.0":
+              raise SystemExit("Installed package version does not match")
+          if len(metadata["inputs"][0]["sha256"]) != 64:
+              raise SystemExit("Scenario SHA-256 digest is missing or malformed")
+          print("Installed CLI, package data, metadata, and report export passed.")
+          PY
+
+      - name: Build and smoke-test Docker image
+        if: matrix.python-version == '3.12'
+        run: |
+          docker build --pull -t cuson:ci .
+          test "$(docker inspect --format='{{.Config.User}}' cuson:ci)" = "10001:10001"
+          docker run --rm cuson:ci --version
+          docker run --rm cuson:ci --list-scenarios
+          docker run --rm cuson:ci --format json --include-metadata > build/docker-report.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("build/docker-report.json").read_text(encoding="utf-8"))
+          if report["service_count"] != 7:
+              raise SystemExit("Container did not load the bundled baseline")
+          if report["run_metadata"]["application_version"] != "1.1.0":
+              raise SystemExit("Container application version mismatch")
+          print("Docker image runs as non-root and produced a valid simulation report.")
+          PY
