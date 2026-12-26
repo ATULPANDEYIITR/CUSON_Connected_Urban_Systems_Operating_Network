@@ -4,6 +4,8 @@ CUSON 1.2.0 adds an optional FastAPI service backed by PostgreSQL. The original 
 
 The API is a single-tenant service: users in one deployment work in the same case register. It does not provide organization-level tenant isolation.
 
+For integration testing, install `python -m pip install ".[api,test]"`, configure `CUSON_DATABASE_URL` and `CUSON_JWT_SECRET` to point at a disposable PostgreSQL database, run `alembic upgrade head`, and execute `python -m unittest discover -s tests -v`. The API tests delete and recreate fixture rows in their tables; never target a production database.
+
 ## Authentication
 
 The API uses OAuth2 password-form sign-in and short-lived signed bearer access tokens. Passwords are hashed with Argon2 before persistence. The JWT signing key is read from `CUSON_JWT_SECRET`, must be at least 32 characters, and should be generated from a cryptographically secure random source. The initial bootstrap password is supplied only to the one-off Compose bootstrap profile, not the long-running API service.
