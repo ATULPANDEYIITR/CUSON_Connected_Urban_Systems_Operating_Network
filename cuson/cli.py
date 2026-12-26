@@ -111,7 +111,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.list_scenarios:
             output = _render_scenario_catalog()
             if args.output is not None:
-                write_text_atomically(args.output, output)
+                output_path = _resolve_path(args.output)
+                protected_scenarios = [
+                    path.resolve()
+                    for path in default_scenario_path().parent.glob("*.json")
+                ]
+                if output_path in protected_scenarios:
+                    raise ScenarioError("report output path must not overwrite a bundled scenario")
+                write_text_atomically(output_path, output)
                 print(f"Wrote scenario catalog to {args.output}")
             else:
                 print(output)
@@ -151,8 +158,6 @@ def main(argv: list[str] | None = None) -> int:
             output = render_json(report) if args.format == "json" else render_text(report)
 
         if args.include_metadata:
-            from . import __version__
-
             input_paths = [("baseline", scenario_path)]
             mode = "simulation"
             if args.compare_with is not None:
