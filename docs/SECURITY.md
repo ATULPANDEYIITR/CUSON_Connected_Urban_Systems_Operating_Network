@@ -51,4 +51,4 @@ Require qualified domain review of inputs and interpretations before using resul
 
 ## Security reporting
 
-Report suspected vulnerabilities through the repository owner's configured private reporting channel. Do not publish sensitive scenario files, operational network diagrams, credentials, or infrastructure-specific weakness details in public issues.
+Report suspected vulnerabilities through the repository's enabled private vulnerability reporting mechanism when available; otherwise contact the repository owner privately. Do not publish sensitive scenario files, operational network diagrams, credentials, or infrastructure-specific weakness details in public issues.
