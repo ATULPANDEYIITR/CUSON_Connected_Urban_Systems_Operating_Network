@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .comparison import ScenarioComparisonReport
 from .engine import OutageAnalysisReport, RecoveryPlanReport, SimulationReport
 from .models import Scenario, ScenarioError
 
@@ -86,7 +87,12 @@ def render_text(report: SimulationReport) -> str:
     return "\n".join(lines)
 
 
-def render_json(report: SimulationReport | OutageAnalysisReport | RecoveryPlanReport) -> str:
+def render_json(
+    report: SimulationReport
+    | OutageAnalysisReport
+    | RecoveryPlanReport
+    | ScenarioComparisonReport,
+) -> str:
     return json.dumps(report.to_dict(), indent=2, sort_keys=True, allow_nan=False)
 
 
@@ -117,7 +123,6 @@ def render_outage_analysis_text(report: OutageAnalysisReport) -> str:
     return "\n".join(lines)
 
 
-
 def render_recovery_plan_text(report: RecoveryPlanReport) -> str:
     lines = [
         f"CUSON | Recovery plan: {report.scenario}",
@@ -145,5 +150,51 @@ def render_recovery_plan_text(report: RecoveryPlanReport) -> str:
         "",
         "Method: deterministic greedy ranking by modeled coverage gain per crew-hour.",
         "This is a planning heuristic, not a proven optimal schedule or operational instruction.",
+    ])
+    return "\n".join(lines)
+
+
+def render_scenario_comparison_text(report: ScenarioComparisonReport) -> str:
+    lines = [
+        "CUSON | Scenario comparison",
+        f"Baseline: {report.baseline_scenario} ({report.baseline_service_count} services)",
+        f"Candidate: {report.candidate_scenario} ({report.candidate_service_count} services)",
+        (
+            "Priority-weighted coverage: "
+            f"{report.baseline_city_coverage:.1%} -> {report.candidate_city_coverage:.1%} "
+            f"({report.city_coverage_change_percentage_points:+.2f} percentage points)"
+        ),
+        (
+            "Mean effective availability: "
+            f"{report.baseline_mean_availability:.1%} -> "
+            f"{report.candidate_mean_availability:.1%} "
+            f"({report.mean_availability_change_percentage_points:+.2f} percentage points)"
+        ),
+        f"Overall status: {report.baseline_status.upper()} -> {report.candidate_status.upper()}",
+        f"Added services: {len(report.added_service_ids)}; removed services: {len(report.removed_service_ids)}",
+        "",
+        "Service-level comparison:",
+    ]
+    for item in report.services:
+        name = item.candidate_name or item.baseline_name or item.service_id
+        if item.change_type == "added":
+            lines.append(f"- {name} [{item.service_id}]: added to candidate scenario")
+        elif item.change_type == "removed":
+            lines.append(f"- {name} [{item.service_id}]: removed from candidate scenario")
+        else:
+            coverage_change = item.coverage_change_percentage_points or 0.0
+            availability_change = (
+                item.effective_availability_change_percentage_points or 0.0
+            )
+            lines.append(
+                f"- {name} [{item.service_id}]: {item.change_type}; "
+                f"coverage {coverage_change:+.2f} pp; "
+                f"effective availability {availability_change:+.2f} pp"
+            )
+    lines.extend([
+        "",
+        "Positive percentage-point changes indicate improvement.",
+        "This is a deterministic scenario comparison, not a forecast.",
+        "City-wide score changes also reflect scenario service membership and priority weights.",
     ])
     return "\n".join(lines)
