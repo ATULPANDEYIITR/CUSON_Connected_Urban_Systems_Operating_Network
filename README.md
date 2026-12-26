@@ -336,13 +336,23 @@ The API exposes interactive documentation at `/api/docs`, OpenAPI at `/api/opena
 
 ## Development and testing
 
-CUSON has no third-party Python dependencies. Install a Python 3.10+ interpreter, then run:
+The offline CLI and simulation engine use the Python standard library. To run the full test suite, including authenticated API integration tests, install the optional API and test dependencies and configure a **disposable PostgreSQL test database**. The API test suite clears its own test tables between tests; never point it at a production database.
 
 ```bash
+python -m pip install ".[api,test]"
+export CUSON_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@HOST:5432/cuson_test"
+export CUSON_JWT_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+alembic upgrade head
 python -m unittest discover -s tests -v
+```
+
+For the offline CLI only, install the core package and run it without PostgreSQL:
+
+```bash
 python -m pip install .
 cuson --version
 cuson --list-scenarios
+cuson
 ```
 
 Build and test the C++ executable:
@@ -359,7 +369,7 @@ GitHub Actions tests Python 3.10, 3.11, 3.12, and 3.13 against PostgreSQL, runs 
 
 The offline CLI requires no environment variables. The optional API requires `CUSON_DATABASE_URL` and `CUSON_JWT_SECRET`; the Docker Compose deployment reads these from `.env`. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use one of `--validate-only`, `--analyze-outages`, `--plan-recovery`, `--compare-with CANDIDATE`, or `--list-scenarios`. Analysis modes cannot be combined. `--output PATH` writes a report or catalog to a file, and `--include-metadata` adds UTC run details and SHA-256 hashes to simulation/analysis reports. In comparison mode, `--scenario` is the baseline and `--compare-with` is the candidate. The `--crews` option is only valid with `--plan-recovery`.
 
-`requirements.txt` is intentionally package-free because runtime and tests use the Python standard library. Package installation uses the setuptools build backend declared in `pyproject.toml`.
+`requirements.txt` stays package-free for the offline CLI. Optional API dependencies and HTTP test dependencies are declared as the `api` and `test` extras in `pyproject.toml`.
 
 ## Deployment
 
