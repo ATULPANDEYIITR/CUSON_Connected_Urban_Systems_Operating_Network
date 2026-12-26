@@ -4,9 +4,6 @@ from __future__ import annotations
 
 from fastapi import Depends, HTTPException, status
 
-from .schemas import UserSummary
-
-
 ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
     "admin": frozenset({
         "users:read", "users:create", "users:update", "users:reset_password",
@@ -14,7 +11,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
         "notes:create", "analyses:create", "audit:read",
     }),
     "investigator": frozenset({
-        "cases:read", "cases:create", "cases:update", "cases:update_own",
+        "cases:read", "cases:create", "cases:update",
         "notes:create", "analyses:create", "audit:read_own",
     }),
     "analyst": frozenset({
