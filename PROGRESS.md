@@ -72,7 +72,7 @@ Earlier implementation, validation, CI security, and documentation commits remai
 
 ## CUSON 1.2.0 authenticated investigation API CI verification
 
-Pull-request workflow run `51930450408` completed with conclusion `success` on 26 December 2026 for branch head `8871a360f08758eecec5f71da90eec7751e2e56a`.
+Pull-request workflow run `51931004348` completed with conclusion `success` on 26 December 2026 for branch head `eea2c63ce606c866822c88dd7a95fd5e0c7cf93b` (final code/docs acceptance).
 
 - Python 3.10: 96 tests passed.
 - Python 3.11: 96 tests passed.
@@ -87,7 +87,7 @@ Pull-request workflow run `51930450408` completed with conclusion `success` on 2
 - Authenticated API Docker image: migrated a fresh PostgreSQL database, provisioned the first administrator in a temporary container, started the API, and completed bearer-token sign-in over HTTP.
 - Existing CLI Docker image: non-root startup and JSON report smoke test passed.
 
-Workflow: https://github.com/ATULPANDEYIITR/CUSON_Connected_Urban_Systems_Operating_Network/actions/runs/51930450408.
+Workflow: https://github.com/ATULPANDEYIITR/CUSON_Connected_Urban_Systems_Operating_Network/actions/runs/51931004348.
 ## CUSON 1.2.0 authenticated API validation
 
 Pull-request workflow run `51930450408` completed with conclusion `success` on 26 December 2026 for branch head `8871a360f08758eecec5f71da90eec7751e2e56a`.
