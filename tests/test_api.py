@@ -26,7 +26,6 @@ from cuson.api.db import SessionLocal, engine
 from cuson.api.main import app
 from cuson.api.models import (
     AuditEvent,
-    Base,
     CaseAnalysis,
     CaseNote,
     InvestigationCase,
@@ -68,9 +67,14 @@ class CUSONAPITests(unittest.TestCase):
         engine.dispose()
 
     def setUp(self):
-        Base.metadata.drop_all(bind=engine)
-        Base.metadata.create_all(bind=engine)
         with SessionLocal() as session:
+            session.execute(delete(AuditEvent))
+            session.execute(delete(CaseAnalysis))
+            session.execute(delete(CaseNote))
+            session.execute(delete(InvestigationCase))
+            session.execute(delete(LoginThrottle))
+            session.execute(delete(User))
+            session.commit()
             session.add_all([
                 User(
                     id="00000000-0000-4000-8000-000000000001",
