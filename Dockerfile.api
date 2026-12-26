@@ -9,7 +9,8 @@ RUN groupadd --gid 10001 cuson \
        --shell /usr/sbin/nologin cuson
 
 WORKDIR /app
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md MANIFEST.in CHANGELOG.md PLAN.md PROGRESS.md ./
+COPY docs ./docs
 COPY cuson ./cuson
 COPY migrations ./migrations
 COPY alembic.ini ./
