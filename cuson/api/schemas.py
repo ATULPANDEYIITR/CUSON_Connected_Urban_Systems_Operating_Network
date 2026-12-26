@@ -23,7 +23,7 @@ AnalysisType = Literal["simulation", "outage", "recovery", "comparison"]
 
 
 class APIModel(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid", from_attributes=True)
 
 
 class UserSummary(APIModel):
