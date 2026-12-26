@@ -33,7 +33,7 @@ Treat scenario files as untrusted input even when they come from a known collabo
 - The JWT secret is required from `CUSON_JWT_SECRET` and must contain at least 32 characters. Generate a random key; do not reuse the sample value.
 - Sign-in throttling is stored in PostgreSQL and keyed by an HMAC of normalized username and client address. The default threshold is eight failures per 15-minute window.
 - There is no public self-registration. Only administrators can provision users and assign roles.
-- The initial administrator is created by an explicit one-time bootstrap command only when the users table is empty. No default account or password is included.
+- The initial administrator is created by an explicit one-time bootstrap command only when the users table is empty. Compose runs this in a short-lived bootstrap profile; the bootstrap password is not passed to the long-running API service. No default account or password is included.
 - Role checks are enforced server-side. Investigators can change only cases they created or were assigned. Analysts can append analyses but not edit case metadata. Viewers are read-only.
 - No CORS origins are enabled by default. Place the API behind a trusted HTTPS reverse proxy for remote access; do not expose it directly to the public internet.
 - Do not commit real credentials to `.env`, scenario files, Docker images, CI output, or source control. Use a deployment secret manager outside local development.
