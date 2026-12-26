@@ -6,6 +6,10 @@ All notable changes to CUSON are recorded here.
 
 ### Added
 
+- Added an installable `cuson` console command and packaged copies of the scenario examples and JSON Schema.
+- Added `--list-scenarios`, atomic report-file output with `--output`, and opt-in run metadata with scenario SHA-256 hashes.
+- Added a non-root Docker image, deployment instructions, architecture documentation, and security boundary notes.
+- Added CI smoke checks for installed-package use, packaged scenario data, report export, and Docker execution.
 - Added deterministic baseline-to-candidate scenario comparison with city-wide coverage deltas, service-level change classifications, and added/removed service reporting.
 - Added one-at-a-time complete service outage sensitivity analysis with city-wide coverage loss and downstream impact rankings.
 - Added deterministic dependency-aware recovery scheduling with crew limits, repair durations, prerequisite checks, and modeled coverage-gain ranking.
@@ -16,6 +20,7 @@ All notable changes to CUSON are recorded here.
 
 ### Improved
 
+- Improved report reproducibility and operational portability without adding Python runtime dependencies.
 - Replaced cross-sector raw-demand aggregation with priority-weighted averaging of service-level coverage, avoiding invalid addition of unlike physical units.
 - Added configurable per-service priority weights and explicit unit labels for capacity, demand, and delivered values.
 - Added strict JSON parsing, duplicate-key rejection, a 1 MiB input limit, UTF-8 validation, and display-name control-character checks.
