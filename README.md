@@ -1,8 +1,8 @@
 # CUSON: Connected Urban Systems Operating Network
 
-CUSON is an offline, dependency-aware simulator for connected urban infrastructure. It models essential city services, their dependencies, available capacity, service-level coverage, and cascading effects when an upstream service is degraded.
+CUSON is a connected-urban-systems simulation and investigation platform. Its original Python CLI remains an offline, dependency-aware simulator for service continuity and resilience studies. CUSON 1.2.0 also adds an optional FastAPI service with named-user authentication, role-based permissions, and PostgreSQL-backed investigation cases.
 
-The Python implementation accepts scenario JSON files and produces text or machine-readable JSON reports. A C++17 reference application provides the built-in connected-city baseline. Neither implementation connects to live sensors, control systems, or dispatch networks.
+The C++17 reference application provides the built-in connected-city baseline. The authenticated API stores case records and snapshots of the existing deterministic analyses; it does not connect to live sensors, control systems, or dispatch networks.
 
 ## Capabilities
 
@@ -17,14 +17,23 @@ The Python implementation accepts scenario JSON files and produces text or machi
 - Validate scenarios without running a report using `--validate-only`.
 - Run one-at-a-time complete service outage sensitivity analysis with `--analyze-outages`, including ranked city-wide coverage loss and downstream impact details.
 - Build a dependency-aware repair schedule with `--plan-recovery`, configurable repair times, crew requirements, and a bounded crew pool.
-- Export a stable JSON report for further analysis or integration.
+- Export text or JSON reports to files using atomic replacement, with optional UTC run metadata and SHA-256 input hashes.
+- List and validate the bundled scenario catalog with `--list-scenarios`.
+- Install the original pure-Python CLI as a `cuson` command, or run it in a non-root Docker container.
+- Provision named users with Argon2-hashed passwords, short-lived signed access tokens, password change, logout/revocation, and database-backed sign-in throttling.
+- Enforce administrator, investigator, analyst, and viewer permissions on API routes and investigator case scope.
+- Store PostgreSQL investigation cases, administrator assignments, append-only case notes, scenario input snapshots, generated analysis reports, and audit events.
+- Apply version-checked case updates and validated case-status transitions.
+- Run the optional FastAPI service with OpenAPI documentation and database readiness checks.
 - Run locally with Python's standard library or build the C++17 reference application with CMake.
 
 ## Requirements
 
 - Python 3.10 or newer for the scenario-driven application and tests.
 - CMake 3.20 or newer and a C++17-compatible compiler for the C++ reference application.
-- No Python runtime packages, API keys, database, cloud account, or paid service is required.
+- The CLI requires no Python runtime packages, database, cloud account, or API key.
+- The optional API requires the `api` extra and PostgreSQL 17 or newer for the supplied Compose deployment.
+- Package builds use the setuptools build backend.
 
 ## Quick start
 
@@ -75,6 +84,49 @@ py main.py --scenario scenarios/grid-disruption.json --plan-recovery --crews 2
 py main.py --scenario scenarios/grid-disruption.json --plan-recovery --crews 2 --format json
 ```
 
+### Installable Python command
+
+Create an isolated environment and install the project:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install .
+cuson --version
+cuson --list-scenarios
+cuson
+```
+
+On Windows PowerShell:
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install .
+cuson --version
+cuson --list-scenarios
+cuson --list-scenarios --format json
+```
+
+The package contains the four bundled examples, so the installed command can run outside the repository checkout. The CLI runtime uses only the Python standard library.
+
+Export a report with reproducibility metadata:
+
+```bash
+cuson --scenario scenarios/grid-disruption.json --plan-recovery --crews 2 --format json --include-metadata --output reports/recovery.json
+```
+
+The destination directory must already exist. File output uses a temporary file plus atomic replacement, and the CLI refuses to overwrite a scenario input. Run `cuson --help` for the full option list.
+
+### Scenario catalog
+
+List and validate the bundled examples:
+
+```bash
+cuson --list-scenarios
+cuson --list-scenarios --format json
+```
+
 ### C++ reference simulator
 
 Configure and build:
@@ -82,6 +134,7 @@ Configure and build:
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
+cmake --install build --prefix ./install
 ```
 
 Run the reference simulation:
@@ -89,9 +142,10 @@ Run the reference simulation:
 ```bash
 ./build/cuson
 ./build/cuson --json
+./install/bin/cuson --version
 ```
 
-On Windows, the executable is normally `build/Release/cuson.exe` for multi-configuration generators or `build/cuson.exe` for single-configuration generators.
+On Windows, the build executable is normally `build/Release/cuson.exe` for multi-configuration generators or `build/cuson.exe` for single-configuration generators. The installed executable is under `install/bin/cuson.exe`.
 
 The C++ executable demonstrates the built-in baseline dependency model. Scenario-file parsing, validation, and custom scenario authoring are currently provided by the Python application. Both implementations use the same baseline service data, unit labels, and weighted-coverage formula.
 
@@ -186,6 +240,20 @@ The report contains start and end hours, assigned crew numbers, prerequisite ser
 
 This method is a scheduling heuristic, not a proven optimal resource-constrained schedule. It assumes each repair runs for its full configured duration without interruption, crews remain available for the entire task, and each repaired service returns to 100% independent availability. It does not model travel time, shifts, fatigue, spare parts, geographic distance, repair uncertainty, or partial repairs. Example repair durations and crew requirements are synthetic assumptions.
 
+## Scenario comparison
+
+Compare a reference scenario with a proposed intervention, alternative design, or disruption scenario:
+
+```bash
+python main.py --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json
+python main.py --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json --format json
+cuson --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json --format json --include-metadata
+```
+
+The `--scenario` file is the baseline and `--compare-with` is the candidate. The report compares city-wide priority-weighted coverage and mean effective availability, then identifies service-level improvements, regressions, availability-only changes, additions, and removals. Shared services are matched by service ID.
+
+Service coverage and effective availability are dimensionless ratios, so their changes can be compared without adding unlike physical quantities. Capacity and demand values are not subtracted or converted. The report retains both unit labels when a service's unit changes. A city-wide score can also change when service membership or priority weights change; inspect the portfolio counts and per-service results before attributing a difference to an intervention. Positive percentage-point changes indicate improvement. This deterministic comparison is not a forecast.
+
 ## Simulation model
 
 CUSON evaluates upstream services before downstream services. Independent service availability is the configured `availability` fraction. For each dependency, the upstream effective availability is compared with the configured minimum:
@@ -222,39 +290,69 @@ The Python JSON report includes the scenario name, service count, mean effective
 
 The command exits with code `0` on success and code `2` for invalid input or scenario loading errors. Error messages are written to standard error; a failed run does not emit a partial report.
 
+## Authenticated API and investigation cases
+
+The API is an optional installation profile; it does not add dependencies to the offline CLI:
+
+```bash
+python -m pip install ".[api]"
+```
+
+The supplied Docker Compose stack starts PostgreSQL and the FastAPI service. Copy `.env.example` to `.env`, replace the database password and JWT signing key with cryptographically random values, and follow [the API deployment guide](docs/DEPLOYMENT.md#postgresql-and-authenticated-api). Migrations and initial administrator provisioning are explicit one-time commands; there is no default production account.
+
+The API exposes interactive documentation at `/api/docs`, OpenAPI at `/api/openapi.json`, and readiness/liveness checks. See [the API reference](docs/API.md) for authentication, roles, endpoints, case workflows, and stored analyses.
+
 ## Project structure
 
 ```text
 .
-├── .github/workflows/ci.yml     # automated Python and C++ checks
+├── .github/workflows/ci.yml      # Python, C++, package, and Docker checks
 ├── cuson/
-│   ├── cli.py                   # Python command-line interface
-│   ├── engine.py                # graph evaluation and report calculations
-│   ├── io.py                    # bounded JSON input and report formatting
-│   └── models.py                # domain types and validation
-├── scenarios/
-│   ├── default.json             # connected-city baseline
-│   ├── grid-disruption.json     # power disruption scenario
-│   ├── water-disruption.json    # water disruption scenario
-│   └── telecom-disruption.json  # telecom disruption scenario
-├── schemas/
-│   └── scenario.schema.json     # JSON Schema for scenario authoring
-├── tests/
-│   ├── test_cli.py              # command-line integration tests
-│   └── test_engine.py           # validation and simulation unit tests
-├── CMakeLists.txt               # C++17 build and CTest definitions
-├── main.cpp                     # C++ reference simulator
-├── main.py                      # Python entry point
-├── PLAN.md                      # definition of done and milestones
-└── PROGRESS.md                  # implementation and verification log
+│   ├── api/                      # FastAPI auth, RBAC, and case-management service
+│   ├── cli.py                    # command-line application
+│   ├── comparison.py             # baseline-to-candidate scenario comparison
+│   ├── engine.py                 # simulation, outage, and recovery engines
+│   ├── io.py                     # validation, catalog, reports, metadata, and export
+│   ├── models.py                 # immutable domain models and validation
+│   └── data/                     # packaged scenarios and JSON Schema
+├── docs/
+│   ├── API.md                    # named-user, roles, cases, and analysis API
+│   ├── ARCHITECTURE.md           # module boundaries and runtime flow
+│   ├── DEPLOYMENT.md             # installation, wheel, and Docker deployment
+│   └── SECURITY.md               # security scope and safe operating boundary
+├── scenarios/                    # editable source scenario examples
+├── schemas/                      # scenario authoring schema
+├── tests/                        # unit, CLI, and package-data tests
+├── Dockerfile                    # non-root CLI container
+├── Dockerfile.api                 # non-root authenticated API container
+├── docker-compose.yml             # PostgreSQL and API services
+├── alembic.ini                    # migration configuration
+├── migrations/                    # versioned PostgreSQL schema migrations
+├── pyproject.toml                # Python package and console entry point
+├── CMakeLists.txt                # C++17 build and CTest definitions
+├── main.cpp                      # C++ reference simulator
+└── main.py                       # source-checkout Python entry point
 ```
 
 ## Development and testing
 
-CUSON has no third-party Python dependencies. Install a Python 3.10+ interpreter, then run:
+The offline CLI and simulation engine use the Python standard library. To run the full test suite, including authenticated API integration tests, install the optional API and test dependencies and configure a **disposable PostgreSQL test database**. The API test suite clears its fixture tables between tests; never point it at a production database.
 
 ```bash
+python -m pip install ".[api,test]"
+export CUSON_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@HOST:5432/cuson_test"
+export CUSON_JWT_SECRET="$(python -c 'import secrets; print(secrets.token_hex(32))')"
+alembic upgrade head
 python -m unittest discover -s tests -v
+```
+
+For the offline CLI only, install the core package and run it without PostgreSQL:
+
+```bash
+python -m pip install .
+cuson --version
+cuson --list-scenarios
+cuson
 ```
 
 Build and test the C++ executable:
@@ -265,17 +363,17 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-GitHub Actions tests Python 3.10, 3.12, and 3.13, builds the C++ application, runs CTest, and compares the Python and C++ baseline coverage metrics on pushes and pull requests targeting `main`.
+GitHub Actions tests Python 3.10, 3.11, 3.12, and 3.13 against PostgreSQL, runs Alembic migrations and API integration tests, builds the C++ application, runs CTest, compares Python/C++ baseline metrics, verifies the installable Python package and both Docker images, and runs the authenticated API container.
 
 ## Configuration
 
-No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use one of `--validate-only`, `--analyze-outages`, or `--plan-recovery` for the corresponding analysis mode. These modes cannot be combined. The `--crews` option is only valid with `--plan-recovery`.
+The offline CLI requires no environment variables. The optional API requires `CUSON_DATABASE_URL` and `CUSON_JWT_SECRET`; the Docker Compose deployment reads these from `.env`. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use one of `--validate-only`, `--analyze-outages`, `--plan-recovery`, `--compare-with CANDIDATE`, or `--list-scenarios`. Analysis modes cannot be combined. `--output PATH` writes a report or catalog to a file, and `--include-metadata` adds UTC run details and SHA-256 hashes to simulation/analysis reports. In comparison mode, `--scenario` is the baseline and `--compare-with` is the candidate. The `--crews` option is only valid with `--plan-recovery`.
 
-`requirements.txt` is intentionally package-free because all runtime and test functionality uses the Python standard library.
+`requirements.txt` stays package-free for the offline CLI. Optional API dependencies and HTTP test dependencies are declared as the `api` and `test` extras in `pyproject.toml`.
 
 ## Deployment
 
-CUSON is a command-line planning and analysis tool. It is designed to run on a workstation, in a controlled batch job, or inside a CI runner. No web server or infrastructure deployment is included because the repository has no live data ingestion, control-plane, or hosted-service requirement. For repeatable use, version the scenario JSON alongside the analysis and retain the generated JSON report with the study record.
+CUSON can be installed as a Python CLI or run from a non-root CLI container. The optional authenticated API is deployed separately with PostgreSQL using Docker Compose. See [the deployment guide](docs/DEPLOYMENT.md), [API reference](docs/API.md), [architecture guide](docs/ARCHITECTURE.md), and [security notes](docs/SECURITY.md). The API manages investigation records and saved analysis snapshots; it is not a live city control plane.
 
 Do not connect the simulator directly to operational controls or use its output as the sole basis for real-world emergency, health, transport, utility, or public-safety decisions. Validate assumptions, unit consistency, priority weights, and data quality with qualified domain owners before using results in planning.
 

@@ -1,0 +1,32 @@
+{
+  "name": "Connected city baseline",
+  "services": [
+    {"id": "power_grid", "name": "Electric power grid", "sector": "energy", "unit": "MW", "capacity": 1000, "demand": 820, "availability": 0.98},
+    {"id": "water_utility", "name": "Water utility", "sector": "water", "unit": "ML/day", "capacity": 900, "demand": 720, "availability": 0.97,
+     "dependencies": [{"service_id": "power_grid", "minimum_availability": 0.8}]},
+    {"id": "telecom_network", "name": "Telecommunications network", "sector": "telecommunications", "unit": "Gbps", "capacity": 1200, "demand": 950, "availability": 0.99,
+     "dependencies": [{"service_id": "power_grid", "minimum_availability": 0.85}]},
+    {"id": "healthcare_network", "name": "Healthcare facilities", "sector": "healthcare", "unit": "beds", "capacity": 600, "demand": 520, "availability": 0.99,
+     "dependencies": [
+       {"service_id": "power_grid", "minimum_availability": 0.9},
+       {"service_id": "water_utility", "minimum_availability": 0.85},
+       {"service_id": "telecom_network", "minimum_availability": 0.8}
+     ]},
+    {"id": "public_transport", "name": "Public transport network", "sector": "transport", "unit": "passenger-trips/day", "capacity": 1400, "demand": 1100, "availability": 0.96,
+     "dependencies": [
+       {"service_id": "power_grid", "minimum_availability": 0.75},
+       {"service_id": "telecom_network", "minimum_availability": 0.7}
+     ]},
+    {"id": "waste_services", "name": "Waste management", "sector": "waste", "unit": "tonnes/day", "capacity": 500, "demand": 420, "availability": 0.95,
+     "dependencies": [
+       {"service_id": "power_grid", "minimum_availability": 0.7},
+       {"service_id": "water_utility", "minimum_availability": 0.7}
+     ]},
+    {"id": "emergency_response", "name": "Emergency response network", "sector": "public_safety", "unit": "response-teams", "capacity": 450, "demand": 380, "availability": 0.99,
+     "dependencies": [
+       {"service_id": "power_grid", "minimum_availability": 0.85},
+       {"service_id": "telecom_network", "minimum_availability": 0.85},
+       {"service_id": "public_transport", "minimum_availability": 0.75}
+     ]}
+  ]
+}

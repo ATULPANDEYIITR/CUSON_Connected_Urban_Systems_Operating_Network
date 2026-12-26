@@ -17,27 +17,41 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Provide Python CLI text and JSON output, validation-only mode, useful errors, and non-zero exit codes.
 - [x] Analyze one-at-a-time complete service outages, quantify downstream availability changes, and rank city-wide coverage loss without estimating event probability.
 - [x] Build deterministic crew-constrained recovery schedules with repair-duration metadata, upstream prerequisites, timeline and coverage-gain reporting.
+- [x] Compare two validated scenarios by service ID, report dimensionless coverage and availability changes, and identify services added or removed from the candidate portfolio.
+- [x] Package the Python application as a pure-Python wheel with a `cuson` console entry point and bundled example scenarios/schema.
+- [x] Add scenario catalog listing, atomic UTF-8 report export, and opt-in run metadata with input SHA-256 hashes.
+- [x] Provide a non-root Docker image, installable Python CLI, CMake-installed C++ reference executable, and installation, architecture, security, and deployment documentation.
+- [x] Add CI checks for installed-package use outside the checkout, packaged scenario resources, report export, and container execution.
+- [x] Add Argon2-backed named-user authentication, short-lived JWT access tokens, logout/password-change revocation, and PostgreSQL-backed failed-login throttling.
+- [x] Add server-enforced administrator, investigator, analyst, and viewer permissions with investigator case scoping and administrator-only user provisioning/assignment.
+- [x] Add PostgreSQL case records, optimistic case updates, status transitions, append-only note/analysis endpoints, persisted simulation snapshots/results, and audit history.
+- [x] Add Alembic migrations, one-time first-administrator bootstrap, API health/readiness routes, Docker Compose PostgreSQL/API services, and a non-root API image.
+- [x] Pass PostgreSQL-backed API integration tests and CI migration, RBAC, package, and API container checks on the final branch head (workflow run `51930450408`).
 - [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric and unit labels.
 - [x] Add unit, CLI integration, and C++ smoke tests.
-- [x] Add automated CI for Python 3.10, 3.12, and 3.13; C++ build; CTest; and cross-language metric parity.
+- [x] Add automated CI for Python 3.10, 3.11, 3.12, and 3.13; C++ build; CTest; and cross-language metric parity.
 - [x] Pin third-party GitHub Actions by immutable commit SHA, disable persisted checkout credentials, and apply a timeout/concurrency policy.
 - [x] Document setup, usage, scenario schema, units, model assumptions, configuration, deployment, and troubleshooting.
 - [x] Verify a fresh hosted GitHub Actions checkout can execute the README-aligned Python tests, CMake configure/build, CTest, and CLI parity steps.
 - [x] Verify the final CI-hardening commit's workflow run 51229821128 completed successfully.
 - [x] Verify 36 Python tests on Python 3.10, 3.12, and 3.13, C++ build and CTest, and outage analysis report validation in workflow run 51231149360.
 - [x] Verify 51 Python tests on Python 3.10, 3.12, and 3.13, C++ build and CTest, seven outage cases, dependency-aware recovery scheduling, and Python/C++ parity in workflow run 51234539946.
+- [x] Verify 72 Python tests on Python 3.10, 3.11, 3.12, and 3.13; C++17 build; 3/3 CTest checks; CMake-installed C++ binary; Python/C++ parity; packaged CLI/report export; and non-root Docker deployment in workflow run 51912345420.
 - [ ] Create an annotated backup tag and release tag. The connected GitHub actions do not expose a tag-creation operation; the original state remains preserved in branch `backup-before-agent`.
 
 ## Prioritized milestones
 
-1. **Core simulation:** validated scenario models, dependency graph evaluation, scenarios, and C++ reference runner. Complete.
+1. **Core simulation:** validated scenario models, dependency graph evaluation, example scenarios, and C++ reference runner. Complete.
 2. **Model integrity:** priority-weighted cross-sector coverage, explicit unit labels, strict parsing, bounded input, and JSON Schema. Complete.
 3. **Scenario coverage:** power, water, and telecom disruption examples with downstream cascade regression tests. Complete.
 4. **Resilience sensitivity:** one-at-a-time complete outage analysis, ranked impact reports, and downstream affected-service details. Implemented and covered by tests.
 5. **Recovery planning:** deterministic crew-constrained repair scheduling with upstream prerequisites and marginal coverage-gain ranking. Implemented and covered by tests.
-6. **Quality gates:** Python 3.10/3.12/3.13 tests, C++ build, CTest, Python/C++ metric parity, outage-report validation, and recovery schedule validation. Passed in hosted CI run `51234539946` with 51 tests per Python version.
-7. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Passed in hosted CI.
-8. **External release operation:** actual Git tag creation remains blocked by the current connector capability set.
+6. **Scenario comparison:** baseline-to-candidate comparison, dimensionless service deltas, and explicit portfolio additions/removals. Implemented and covered by tests.
+7. **CLI packaging:** installable console command, bundled scenario catalog, audited report export, and non-root CLI Docker image. Verified in hosted CI.
+8. **Investigation API:** named-user authentication, Argon2 password storage, token revocation, role permissions, PostgreSQL case workflow, analysis snapshots, and audit events. Implemented and verified in CI.
+9. **Deployment and quality gates:** Python 3.10/3.11/3.12/3.13 (96 tests each), Alembic migration/schema check, C++ build/CTest, installed CLI/C++ binaries, fresh PostgreSQL bootstrap, API HTTP login, and Docker image validation. Passed in workflow run `51930450408`.
+10. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Existing checks retained.
+11. **External release operation:** Git tag and GitHub release remain uncreated; the connected GitHub write operations do not expose tag/release creation.
 
 ## Model assumptions
 

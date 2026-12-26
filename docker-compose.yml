@@ -1,0 +1,63 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cuson}
+      POSTGRES_USER: ${POSTGRES_USER:-cuson}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - cuson-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cuson} -d ${POSTGRES_DB:-cuson}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  api:
+    image: cuson-api:1.2.0
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    environment:
+      CUSON_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cuson}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cuson}
+      CUSON_JWT_SECRET: ${CUSON_JWT_SECRET:?Set CUSON_JWT_SECRET in .env}
+      CUSON_ACCESS_TOKEN_MINUTES: ${CUSON_ACCESS_TOKEN_MINUTES:-20}
+      CUSON_LOGIN_WINDOW_SECONDS: ${CUSON_LOGIN_WINDOW_SECONDS:-900}
+      CUSON_LOGIN_MAX_ATTEMPTS: ${CUSON_LOGIN_MAX_ATTEMPTS:-8}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  bootstrap:
+    profiles: ["bootstrap"]
+    image: cuson-api:1.2.0
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    entrypoint: ["python", "-m", "cuson.api.bootstrap_admin"]
+    restart: "no"
+    environment:
+      CUSON_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cuson}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cuson}
+      CUSON_JWT_SECRET: ${CUSON_JWT_SECRET:?Set CUSON_JWT_SECRET in .env}
+      CUSON_BOOTSTRAP_ADMIN_USERNAME: ${CUSON_BOOTSTRAP_ADMIN_USERNAME:?Set CUSON_BOOTSTRAP_ADMIN_USERNAME in .env}
+      CUSON_BOOTSTRAP_ADMIN_DISPLAY_NAME: ${CUSON_BOOTSTRAP_ADMIN_DISPLAY_NAME:?Set CUSON_BOOTSTRAP_ADMIN_DISPLAY_NAME in .env}
+      CUSON_BOOTSTRAP_ADMIN_PASSWORD: ${CUSON_BOOTSTRAP_ADMIN_PASSWORD:?Set CUSON_BOOTSTRAP_ADMIN_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  cuson-postgres-data:

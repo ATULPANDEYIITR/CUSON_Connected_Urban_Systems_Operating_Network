@@ -1,1 +1,4 @@
-# CUSON uses only the Python standard library. No runtime dependencies required.
+# The offline CUSON CLI has no runtime dependencies beyond the Python standard library.
+# Install the optional authenticated API with: python -m pip install ".[api]"
+# Run PostgreSQL-backed API tests with: python -m pip install ".[api,test]"
+# API integration tests require a disposable PostgreSQL test database.

@@ -1,0 +1,1 @@
+"""CUSON database migrations."""
