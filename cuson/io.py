@@ -12,7 +12,7 @@ import tempfile
 from typing import Any, Mapping
 
 from .comparison import ScenarioComparisonReport
-from .engine import OutageAnalysisReport, RecoveryPlanReport, SimulationReport
+from .engine import OutageAnalysisReport, RecoveryPlanReport, SimulationReport, simulate
 from .models import Scenario, ScenarioError
 
 
@@ -54,10 +54,11 @@ def list_available_scenarios() -> list[dict[str, Any]]:
     scenarios: list[dict[str, Any]] = []
     for path in sorted(directory.glob("*.json"), key=lambda item: item.name.casefold()):
         scenario = load_scenario(path)
+        report = simulate(scenario)
         scenarios.append({
             "filename": path.name,
             "name": scenario.name,
-            "service_count": len(scenario.services),
+            "service_count": report.service_count,
         })
     if not scenarios:
         raise ScenarioError(f"no scenario JSON files found in: {directory}")
@@ -109,26 +110,21 @@ def build_run_metadata(
     for role, raw_path in inputs:
         path = Path(raw_path)
         try:
-            size = path.stat().st_size
-            if size > MAX_SCENARIO_BYTES:
-                raise ScenarioError(
-                    f"scenario file '{path}' exceeds the {MAX_SCENARIO_BYTES}-byte size limit"
-                )
             with path.open("rb") as handle:
-                digest = hashlib.sha256(handle.read(MAX_SCENARIO_BYTES + 1)).hexdigest()
+                raw_bytes = handle.read(MAX_SCENARIO_BYTES + 1)
         except OSError as exc:
             raise ScenarioError(
                 f"cannot read scenario metadata for '{path}': {exc.strerror or exc}"
             ) from exc
-        if size > MAX_SCENARIO_BYTES:
+        if len(raw_bytes) > MAX_SCENARIO_BYTES:
             raise ScenarioError(
                 f"scenario file '{path}' exceeds the {MAX_SCENARIO_BYTES}-byte size limit"
             )
         file_records.append({
             "role": role,
             "filename": path.name,
-            "size_bytes": size,
-            "sha256": digest,
+            "size_bytes": len(raw_bytes),
+            "sha256": hashlib.sha256(raw_bytes).hexdigest(),
         })
 
     return {
