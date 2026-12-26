@@ -380,7 +380,7 @@ class CUSONAPITests(unittest.TestCase):
                 self.assertTrue(response.json()["report"])
                 self.assertEqual(
                     response.json()["baseline_scenario"]["name"],
-                    DEFAULT_SCENARIO["name"],
+                    body["baseline_scenario"]["name"],
                 )
 
     def test_invalid_scenario_and_incomplete_comparison_are_rejected(self):
