@@ -39,6 +39,7 @@ class User(Base):
             "role IN ('admin', 'investigator', 'analyst', 'viewer')",
             name="ck_users_role",
         ),
+        CheckConstraint("token_version >= 0", name="ck_users_token_version"),
         UniqueConstraint("username", name="uq_users_username"),
         Index("ix_users_active_role", "is_active", "role"),
     )
@@ -70,6 +71,7 @@ class InvestigationCase(Base):
             "priority IN ('low', 'normal', 'high', 'critical')",
             name="ck_cases_priority",
         ),
+        CheckConstraint("version >= 1", name="ck_cases_version"),
         Index("ix_cases_status_priority_updated", "status", "priority", "updated_at"),
         Index("ix_cases_created_by_updated", "created_by_id", "updated_at"),
         Index("ix_cases_assigned_to_updated", "assigned_to_id", "updated_at"),
@@ -116,7 +118,13 @@ class CaseNote(Base):
 
 class CaseAnalysis(Base):
     __tablename__ = "case_analyses"
-    __table_args__ = (Index("ix_case_analyses_case_created", "case_id", "created_at"),)
+    __table_args__ = (
+        CheckConstraint(
+            "analysis_type IN ('simulation', 'outage', 'recovery', 'comparison')",
+            name="ck_case_analyses_type",
+        ),
+        Index("ix_case_analyses_case_created", "case_id", "created_at"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     case_id: Mapped[str] = mapped_column(
@@ -161,7 +169,10 @@ class AuditEvent(Base):
 
 class LoginThrottle(Base):
     __tablename__ = "login_throttles"
-    __table_args__ = (Index("ix_login_throttles_window", "window_started_at"),)
+    __table_args__ = (
+        CheckConstraint("attempts >= 0", name="ck_login_throttles_attempts"),
+        Index("ix_login_throttles_window", "window_started_at"),
+    )
 
     key_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     window_started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
