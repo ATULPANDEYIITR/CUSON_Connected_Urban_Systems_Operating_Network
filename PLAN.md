@@ -20,7 +20,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Compare two validated scenarios by service ID, report dimensionless coverage and availability changes, and identify services added or removed from the candidate portfolio.
 - [x] Package the Python application as a pure-Python wheel with a `cuson` console entry point and bundled example scenarios/schema.
 - [x] Add scenario catalog listing, atomic UTF-8 report export, and opt-in run metadata with input SHA-256 hashes.
-- [x] Provide a non-root Docker image and installation, architecture, security, and deployment documentation.
+- [x] Provide a non-root Docker image, installable Python CLI, CMake-installed C++ reference executable, and installation, architecture, security, and deployment documentation.
 - [x] Add CI checks for installed-package use outside the checkout, packaged scenario resources, report export, and container execution.
 - [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric and unit labels.
 - [x] Add unit, CLI integration, and C++ smoke tests.
