@@ -14,7 +14,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
         "notes:create", "analyses:create", "audit:read",
     }),
     "investigator": frozenset({
-        "cases:read", "cases:create", "cases:update_own",
+        "cases:read", "cases:create", "cases:update", "cases:update_own",
         "notes:create", "analyses:create", "audit:read_own",
     }),
     "analyst": frozenset({
