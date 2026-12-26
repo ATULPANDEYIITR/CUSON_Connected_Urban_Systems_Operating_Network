@@ -23,7 +23,7 @@ AnalysisType = Literal["simulation", "outage", "recovery", "comparison"]
 
 
 class APIModel(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid", from_attributes=True)
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
 
 
 class UserSummary(APIModel):
@@ -63,7 +63,7 @@ class UserCreate(APIModel):
     @field_validator("username")
     @classmethod
     def validate_username(cls, value: str) -> str:
-        normalized = value.lower()
+        normalized = value.strip().lower()
         if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,63}", normalized):
             raise ValueError(
                 "username must be 3-64 lowercase letters, digits, dots, underscores or hyphens"
@@ -73,9 +73,10 @@ class UserCreate(APIModel):
     @field_validator("display_name")
     @classmethod
     def validate_display_name(cls, value: str) -> str:
-        if not value or any(ord(character) < 32 or ord(character) == 127 for character in value):
+        cleaned = value.strip()
+        if not cleaned or any(ord(character) < 32 or ord(character) == 127 for character in cleaned):
             raise ValueError("display_name must be non-empty and contain no control characters")
-        return value
+        return cleaned
 
     @field_validator("password")
     @classmethod
@@ -139,6 +140,14 @@ class CaseCreate(APIModel):
     category: CaseCategory = "other"
     priority: CasePriority = "normal"
 
+    @field_validator("title")
+    @classmethod
+    def validate_case_title(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 3 or any(ord(character) < 32 or ord(character) == 127 for character in cleaned):
+            raise ValueError("title must contain at least 3 printable characters")
+        return cleaned
+
 
 class CaseUpdate(APIModel):
     expected_version: int = Field(ge=1)
@@ -147,6 +156,16 @@ class CaseUpdate(APIModel):
     category: CaseCategory | None = None
     priority: CasePriority | None = None
     status: CaseStatus | None = None
+
+    @field_validator("title")
+    @classmethod
+    def validate_updated_case_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if len(cleaned) < 3 or any(ord(character) < 32 or ord(character) == 127 for character in cleaned):
+            raise ValueError("title must contain at least 3 printable characters")
+        return cleaned
 
 
 class CaseAssignment(APIModel):
