@@ -86,6 +86,20 @@ def issue_token(
     form: Annotated[OAuth2PasswordRequestForm, Depends()],
     session: Annotated[Session, Depends(get_db)],
 ) -> TokenResponse:
+    if (
+        not form.username
+        or len(form.username) > 64
+        or not form.password
+        or len(form.password) > 128
+        or any(ord(character) < 32 or ord(character) == 127 for character in form.username)
+        or any(ord(character) < 32 or ord(character) == 127 for character in form.password)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     client_host = request.client.host if request.client else "unknown"
     key = _throttle_key(form.username, client_host)
     _enforce_login_window(session, key)
