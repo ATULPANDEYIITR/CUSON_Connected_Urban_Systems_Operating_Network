@@ -26,7 +26,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Add server-enforced administrator, investigator, analyst, and viewer permissions with investigator case scoping and administrator-only user provisioning/assignment.
 - [x] Add PostgreSQL case records, optimistic case updates, status transitions, append-only note/analysis endpoints, persisted simulation snapshots/results, and audit history.
 - [x] Add Alembic migrations, one-time first-administrator bootstrap, API health/readiness routes, Docker Compose PostgreSQL/API services, and a non-root API image.
-- [x] Add PostgreSQL-backed API integration tests and CI migration, RBAC, package, and API container checks.
+- [ ] Pass PostgreSQL-backed API integration tests and CI migration, RBAC, package, and API container checks on the final branch head.
 - [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric and unit labels.
 - [x] Add unit, CLI integration, and C++ smoke tests.
 - [x] Add automated CI for Python 3.10, 3.11, 3.12, and 3.13; C++ build; CTest; and cross-language metric parity.
@@ -41,16 +41,17 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 
 ## Prioritized milestones
 
-1. **Core simulation:** validated scenario models, dependency graph evaluation, scenarios, and C++ reference runner. Complete.
+1. **Core simulation:** validated scenario models, dependency graph evaluation, example scenarios, and C++ reference runner. Complete.
 2. **Model integrity:** priority-weighted cross-sector coverage, explicit unit labels, strict parsing, bounded input, and JSON Schema. Complete.
 3. **Scenario coverage:** power, water, and telecom disruption examples with downstream cascade regression tests. Complete.
 4. **Resilience sensitivity:** one-at-a-time complete outage analysis, ranked impact reports, and downstream affected-service details. Implemented and covered by tests.
 5. **Recovery planning:** deterministic crew-constrained repair scheduling with upstream prerequisites and marginal coverage-gain ranking. Implemented and covered by tests.
 6. **Scenario comparison:** baseline-to-candidate comparison, dimensionless service deltas, and explicit portfolio additions/removals. Implemented and covered by tests.
-7. **Application packaging:** installable console command, bundled scenario catalog, audited report export, and non-root Docker image. CI-verified.
-8. **Quality gates and deployment acceptance:** 72 Python tests on Python 3.10/3.11/3.12/3.13, C++ build and 3/3 CTest, installed C++ binary, package installation outside checkout, and non-root Docker execution. Passed in hosted workflow run `51912345420`.
-10. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Passed in hosted CI.
-11. **External release operation:** actual Git tag creation remains blocked by the current connector capability set.
+7. **CLI packaging:** installable console command, bundled scenario catalog, audited report export, and non-root CLI Docker image. Verified in hosted CI.
+8. **Investigation API:** named-user authentication, Argon2 password storage, token revocation, role permissions, PostgreSQL case workflow, analysis snapshots, and audit events. Implemented; final PostgreSQL integration CI is pending.
+9. **Deployment and quality gates:** Python 3.10/3.11/3.12/3.13, C++ build/CTest, installed CLI/C++ binaries, PostgreSQL migration, and API container validation. Awaiting final branch-head workflow.
+10. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Existing checks retained.
+11. **External release operation:** Git tag and GitHub release remain uncreated; the connected GitHub write operations do not expose tag/release creation.
 
 ## Model assumptions
 
