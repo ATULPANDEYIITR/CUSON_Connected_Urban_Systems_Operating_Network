@@ -25,7 +25,4 @@ USER 10001:10001
 LABEL org.opencontainers.image.title="CUSON" \
       org.opencontainers.image.description="Offline connected urban infrastructure scenario simulator"
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-    CMD ["cuson", "--version"]
-
 ENTRYPOINT ["cuson"]
