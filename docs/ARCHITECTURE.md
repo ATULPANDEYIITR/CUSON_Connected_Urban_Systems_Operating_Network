@@ -2,7 +2,7 @@
 
 ## Product boundary
 
-CUSON is an offline, scenario-driven urban infrastructure simulator and planning aid. The Python application is the primary scenario-driven runtime. The C++17 executable is a reference implementation of the built-in baseline only. Neither runtime connects to operational city assets, sensors, dispatch systems, or control networks.
+CUSON has two application profiles. The offline Python CLI and C++17 baseline reference preserve the original deterministic simulation workflow. The optional FastAPI application adds named-user authentication, role-based access, and PostgreSQL persistence for investigation cases and analysis snapshots. The API wraps existing simulation engines but does not connect to live city assets, sensors, dispatch systems, or control networks.
 
 ## Runtime components
 
@@ -18,6 +18,8 @@ CUSON is an offline, scenario-driven urban infrastructure simulator and planning
 | `schemas/scenario.schema.json` | Authoring schema for scenario JSON |
 | `tests` | Unit tests, CLI integration tests, and package-data checks |
 | `main.cpp` | Independent C++17 baseline implementation |
+| `cuson/api` | FastAPI routers, Argon2/JWT authentication, RBAC, case workflow, audit, and PostgreSQL persistence |
+| `migrations` | Alembic versioned PostgreSQL schema |
 
 ## Request flow
 
@@ -47,14 +49,17 @@ Each method has documented assumptions and limitations. These analyses are deter
 
 ## Packaging and deployment
 
-The Python project is built with setuptools as a pure-Python wheel. The package includes its example scenarios and schema as data. The `cuson` console script is exposed through project metadata. The optional Docker image installs the wheel and runs the application as UID/GID 10001.
+The project is built with setuptools. The default install is the standard-library-only CLI; the `api` extra installs FastAPI, SQLAlchemy, Psycopg 3, Alembic, PyJWT, pwdlib/Argon2, Uvicorn, and multipart form support. The API uses synchronous SQLAlchemy sessions with PostgreSQL and one request-scoped database session per request. Alembic owns schema evolution; application startup does not create or mutate the schema.
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for installation, wheel creation, Docker usage, report retention, and operational guidance.
+The API persists users, cases, case notes, analyses, audit events, and login throttle state. Scenario inputs and resulting reports are stored as JSON/JSONB snapshots. Investigator case visibility is scoped to cases they created or were assigned; analyst and viewer access is read-only except analysts can append analyses. The API is intentionally single-tenant in this release.
+
+The Python CLI and API use separate non-root Docker images. Docker Compose supplies PostgreSQL and the API service. The API image does not automatically migrate the database or create the first administrator; those are explicit deployment steps. See [DEPLOYMENT.md](DEPLOYMENT.md) and [API.md](API.md).
 
 ## Design constraints
 
-- Standard-library-only Python runtime.
-- No database, background service, hosted web server, or network dependency at runtime.
+- Standard-library-only Python CLI runtime.
+- Optional API runtime with explicit PostgreSQL, authentication, and network dependencies.
+- No database schema creation or default user provisioning on API startup.
 - Bounded scenario input and bounded domain collection size.
 - Explicit scenario assumptions rather than inferred priorities or risks.
 - Backward-compatible report structures unless the caller opts into `run_metadata`.
