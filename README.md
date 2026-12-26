@@ -17,14 +17,16 @@ The Python implementation accepts scenario JSON files and produces text or machi
 - Validate scenarios without running a report using `--validate-only`.
 - Run one-at-a-time complete service outage sensitivity analysis with `--analyze-outages`, including ranked city-wide coverage loss and downstream impact details.
 - Build a dependency-aware repair schedule with `--plan-recovery`, configurable repair times, crew requirements, and a bounded crew pool.
-- Export a stable JSON report for further analysis or integration.
+- Export text or JSON reports to files using atomic replacement, with optional UTC run metadata and SHA-256 input hashes.
+- List and validate the bundled scenario catalog with `--list-scenarios`.
+- Install the pure-Python application as a `cuson` command using project packaging metadata, or run it in a non-root Docker container.
 - Run locally with Python's standard library or build the C++17 reference application with CMake.
 
 ## Requirements
 
 - Python 3.10 or newer for the scenario-driven application and tests.
 - CMake 3.20 or newer and a C++17-compatible compiler for the C++ reference application.
-- No Python runtime packages, API keys, database, cloud account, or paid service is required.
+- No Python runtime packages, API keys, database, cloud account, or paid service is required. Package builds use the setuptools build backend.
 
 ## Quick start
 
@@ -186,20 +188,7 @@ The report contains start and end hours, assigned crew numbers, prerequisite ser
 
 This method is a scheduling heuristic, not a proven optimal resource-constrained schedule. It assumes each repair runs for its full configured duration without interruption, crews remain available for the entire task, and each repaired service returns to 100% independent availability. It does not model travel time, shifts, fatigue, spare parts, geographic distance, repair uncertainty, or partial repairs. Example repair durations and crew requirements are synthetic assumptions.
 
-## Scenario comparison
-
-Compare a reference scenario with a proposed intervention, alternative design, or disruption scenario:
-
-```bash
-python main.py --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json
-python main.py --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json --format json
-```
-
-The `--scenario` file is the baseline and `--compare-with` is the candidate. The report compares city-wide priority-weighted coverage and mean effective availability, then identifies service-level improvements, regressions, availability-only changes, additions, and removals. Shared services are matched by service ID.
-
-Service coverage and effective availability are dimensionless ratios, so their changes can be compared without adding unlike physical quantities. Capacity and demand values are not subtracted or converted. The report retains both unit labels when a service's unit changes. A city-wide score can also change when service membership or priority weights change; inspect the portfolio counts and per-service results before attributing a difference to an intervention. Positive percentage-point changes indicate improvement. This deterministic comparison is not a forecast.
-
-## Simulation model
+## Scenario comparison\n\nCompare a reference scenario with a proposed intervention, alternative design, or disruption scenario:\n\n```bash\npython main.py --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json\npython main.py --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json --format json\ncuson --scenario scenarios/default.json --compare-with scenarios/grid-disruption.json --format json --include-metadata\n```\n\nThe `--scenario` file is the baseline and `--compare-with` is the candidate. The report compares city-wide priority-weighted coverage and mean effective availability, then identifies service-level improvements, regressions, availability-only changes, additions, and removals. Shared services are matched by service ID.\n\nService coverage and effective availability are dimensionless ratios, so their changes can be compared without adding unlike physical quantities. Capacity and demand values are not subtracted or converted. The report retains both unit labels when a service's unit changes. A city-wide score can also change when service membership or priority weights change; inspect the portfolio counts and per-service results before attributing a difference to an intervention. Positive percentage-point changes indicate improvement. This deterministic comparison is not a forecast.\n## Simulation model
 
 CUSON evaluates upstream services before downstream services. Independent service availability is the configured `availability` fraction. For each dependency, the upstream effective availability is compared with the configured minimum:
 
@@ -280,11 +269,11 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-GitHub Actions tests Python 3.10, 3.12, and 3.13, builds the C++ application, runs CTest, and compares the Python and C++ baseline coverage metrics on pushes and pull requests targeting `main`.
+GitHub Actions tests Python 3.10, 3.12, and 3.13, builds the C++ application, runs CTest, compares Python/C++ baseline metrics, installs the Python package outside the source checkout, verifies report export, and builds/runs the Docker image on pushes and pull requests targeting `main`.
 
 ## Configuration
 
-No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use one of `--validate-only`, `--analyze-outages`, `--plan-recovery`, or `--compare-with CANDIDATE` for the corresponding analysis mode. In comparison mode, `--scenario` is the baseline and `--compare-with` is the candidate. These modes cannot be combined. The `--crews` option is only valid with `--plan-recovery`.
+No environment variables are required. `.env.example` documents that the application is offline-first and needs no API keys. Select a scenario with `--scenario PATH`, select output with `--format text` or `--format json`, and use one of `--validate-only`, `--analyze-outages`, `--plan-recovery`, `--compare-with CANDIDATE`, or `--list-scenarios`. Analysis modes cannot be combined. `--output PATH` writes a report or catalog to a file, and `--include-metadata` adds UTC run details and SHA-256 hashes to simulation/analysis reports. In comparison mode, `--scenario` is the baseline and `--compare-with` is the candidate. The `--crews` option is only valid with `--plan-recovery`.
 
 `requirements.txt` is intentionally package-free because all runtime and test functionality uses the Python standard library.
 
