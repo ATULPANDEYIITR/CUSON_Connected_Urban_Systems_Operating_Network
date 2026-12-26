@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -39,6 +39,8 @@ def _protect_last_administrator(
     )
     if target.role != "admin" or not target.is_active or remains_admin:
         return
+    # Serialize last-admin transitions across workers and API replicas.
+    session.execute(text("SELECT pg_advisory_xact_lock(1129663822)"))
     active_admins = session.scalar(
         select(func.count()).select_from(User).where(
             User.role == "admin",
@@ -134,6 +136,8 @@ def update_user(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="No changes supplied")
     next_role = changes.get("role")
     next_active = changes.get("is_active")
+    old_role = target.role
+    old_active = target.is_active
     _protect_last_administrator(
         session, target, next_role=next_role, next_active=next_active
     )
@@ -154,7 +158,13 @@ def update_user(
         object_type="user",
         object_id=target.id,
         actor_user_id=actor.id,
-        details={"changed_fields": sorted(changes)},
+        details={
+            "changed_fields": sorted(changes),
+            "old_role": old_role,
+            "new_role": target.role,
+            "old_is_active": old_active,
+            "new_is_active": target.is_active,
+        },
     )
     session.commit()
     session.refresh(target)
