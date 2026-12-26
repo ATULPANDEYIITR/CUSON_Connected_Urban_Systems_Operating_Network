@@ -24,7 +24,7 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Add CI checks for installed-package use outside the checkout, packaged scenario resources, report export, and container execution.
 - [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric and unit labels.
 - [x] Add unit, CLI integration, and C++ smoke tests.
-- [x] Add automated CI for Python 3.10, 3.12, and 3.13; C++ build; CTest; and cross-language metric parity.
+- [x] Add automated CI for Python 3.10, 3.11, 3.12, and 3.13; C++ build; CTest; and cross-language metric parity.
 - [x] Pin third-party GitHub Actions by immutable commit SHA, disable persisted checkout credentials, and apply a timeout/concurrency policy.
 - [x] Document setup, usage, scenario schema, units, model assumptions, configuration, deployment, and troubleshooting.
 - [x] Verify a fresh hosted GitHub Actions checkout can execute the README-aligned Python tests, CMake configure/build, CTest, and CLI parity steps.
