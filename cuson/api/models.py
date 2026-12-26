@@ -40,6 +40,7 @@ class User(Base):
             name="ck_users_role",
         ),
         CheckConstraint("token_version >= 0", name="ck_users_token_version"),
+        CheckConstraint("token_version >= 0", name="ck_users_token_version"),
         UniqueConstraint("username", name="uq_users_username"),
         Index("ix_users_active_role", "is_active", "role"),
     )
@@ -71,6 +72,7 @@ class InvestigationCase(Base):
             "priority IN ('low', 'normal', 'high', 'critical')",
             name="ck_cases_priority",
         ),
+        CheckConstraint("version >= 1", name="ck_cases_version"),
         CheckConstraint("version >= 1", name="ck_cases_version"),
         Index("ix_cases_status_priority_updated", "status", "priority", "updated_at"),
         Index("ix_cases_created_by_updated", "created_by_id", "updated_at"),
