@@ -6,8 +6,16 @@ import argparse
 import sys
 from pathlib import Path
 
+from .comparison import compare_scenarios
 from .engine import analyze_single_service_outages, plan_recovery, simulate
-from .io import load_scenario, render_json, render_outage_analysis_text, render_recovery_plan_text, render_text
+from .io import (
+    load_scenario,
+    render_json,
+    render_outage_analysis_text,
+    render_recovery_plan_text,
+    render_scenario_comparison_text,
+    render_text,
+)
 from .models import ScenarioError
 
 
@@ -39,6 +47,12 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="schedule damaged-service restoration with dependency and repair-crew constraints",
     )
+    analysis.add_argument(
+        "--compare-with",
+        type=Path,
+        metavar="CANDIDATE",
+        help="compare the --scenario baseline against a candidate scenario JSON file",
+    )
     parser.add_argument(
         "--crews",
         type=int,
@@ -66,6 +80,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.plan_recovery:
             report = plan_recovery(scenario, crews=2 if args.crews is None else args.crews)
             output = render_json(report) if args.format == "json" else render_recovery_plan_text(report)
+        elif args.compare_with is not None:
+            candidate = load_scenario(args.compare_with)
+            report = compare_scenarios(scenario, candidate)
+            output = (
+                render_json(report)
+                if args.format == "json"
+                else render_scenario_comparison_text(report)
+            )
         else:
             report = simulate(scenario)
             output = render_json(report) if args.format == "json" else render_text(report)
