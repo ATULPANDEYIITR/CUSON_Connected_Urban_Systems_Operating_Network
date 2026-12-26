@@ -18,6 +18,10 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 - [x] Analyze one-at-a-time complete service outages, quantify downstream availability changes, and rank city-wide coverage loss without estimating event probability.
 - [x] Build deterministic crew-constrained recovery schedules with repair-duration metadata, upstream prerequisites, timeline and coverage-gain reporting.
 - [x] Compare two validated scenarios by service ID, report dimensionless coverage and availability changes, and identify services added or removed from the candidate portfolio.
+- [x] Package the Python application as a pure-Python wheel with a `cuson` console entry point and bundled example scenarios/schema.
+- [x] Add scenario catalog listing, atomic UTF-8 report export, and opt-in run metadata with input SHA-256 hashes.
+- [x] Provide a non-root Docker image and installation, architecture, security, and deployment documentation.
+- [x] Add CI checks for installed-package use outside the checkout, packaged scenario resources, report export, and container execution.
 - [x] Keep a dependency-free C++17 reference simulation buildable with CMake and aligned with the Python baseline metric and unit labels.
 - [x] Add unit, CLI integration, and C++ smoke tests.
 - [x] Add automated CI for Python 3.10, 3.12, and 3.13; C++ build; CTest; and cross-language metric parity.
@@ -37,9 +41,10 @@ CUSON (Connected Urban Systems Operating Network) models how essential city serv
 4. **Resilience sensitivity:** one-at-a-time complete outage analysis, ranked impact reports, and downstream affected-service details. Implemented and covered by tests.
 5. **Recovery planning:** deterministic crew-constrained repair scheduling with upstream prerequisites and marginal coverage-gain ranking. Implemented and covered by tests.
 6. **Scenario comparison:** baseline-to-candidate comparison, dimensionless service deltas, and explicit portfolio additions/removals. Implemented and covered by tests.
-7. **Quality gates:** Python 3.10/3.12/3.13 tests, C++ build, CTest, Python/C++ metric parity, outage-report validation, and recovery schedule validation. Passed in hosted CI run `51234539946` with 51 tests per Python version.
-8. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Passed in hosted CI.
-9. **External release operation:** actual Git tag creation remains blocked by the current connector capability set.
+7. **Application packaging:** installable console command, bundled scenario catalog, audited report export, and non-root Docker image. CI-verified.
+8. **Quality gates:** Python 3.10/3.12/3.13 tests, C++ build, CTest, Python/C++ metric parity, outage-report validation, and recovery schedule validation. Passed in hosted CI run `51234539946` with 51 tests per Python version.
+9. **CI security:** immutable action references, least-privilege checkout, timeout, and concurrency controls. Passed in hosted CI.
+10. **External release operation:** actual Git tag creation remains blocked by the current connector capability set.
 
 ## Model assumptions
 
