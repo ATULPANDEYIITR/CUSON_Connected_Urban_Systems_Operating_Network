@@ -3,7 +3,7 @@
 ## Current state
 
 - Main branch contains the single-service outage sensitivity feature and the dependency-aware recovery planner, with regression tests, documentation, and CI smoke checks.
-- Development branch `feat/scenario-comparison-analysis` adds baseline-to-candidate scenario comparison; pull request #1 is open for review.
+- Development branch `feat/scenario-comparison-analysis` adds scenario comparison and packages CUSON 1.1.0 as an installable Python CLI, a non-root Docker image, and a CMake-installable C++ reference executable; pull request #1 is open for review.
 - Recovery planner feature commit: `4d3fedf47e0ed257f2dc81c169a15305dadcf6a1`.
 - Recovery metadata and dependency-readiness correction: `c22f778ce8b118fa65276dc77b2243ead38fe9a8`.
 - Dependency-threshold correction: `c533f149f516fbb0e4080273240aa059ec1070d1`.
@@ -18,6 +18,10 @@
 
 - [x] Added `--compare-with` for deterministic baseline-to-candidate scenario analysis. Reports city-wide weighted coverage and mean availability deltas, dimensionless service-level changes, status transitions, and service additions/removals.
 - [x] Added eight scenario comparison unit and CLI integration tests, including same-scenario zero deltas, unit-label changes, service portfolio changes, deterministic reports, input immutability, and invalid candidate handling.
+- [x] Added `pyproject.toml` and the `cuson` console entry point; included the bundled four-scenario catalog and JSON schema in built distributions.
+- [x] Added `--list-scenarios` in text/JSON, safe atomic `--output` export, and optional UTC/runtime/input SHA-256 metadata.
+- [x] Added a non-root Docker image, Windows/Linux/macOS installation and deployment guide, architecture/security documentation, and CMake installation for the C++ reference executable.
+- [x] Expanded CI to Python 3.10, 3.11, 3.12, and 3.13; verify installed C++ executable, Python wheel/console command outside the source checkout, package data, report metadata, and Docker execution.
 - [x] Verified hosted pull-request workflow run `51908475062` on 26 December 2026: 59 Python tests passed on Python 3.10, 3.12, and 3.13; C++17 build and both CTest checks passed in all matrix jobs; outage and recovery report checks passed; Python/C++ baseline parity passed on Python 3.12.
 
 - [x] Implemented the dependency-aware Python simulation engine, JSON scenario loader, CLI, and C++17 reference runner.
@@ -59,6 +63,24 @@
 
 Earlier implementation, validation, CI security, and documentation commits remain in the branch history.
 
+## CUSON 1.1.0 packaging and deployment CI
+
+Pull-request workflow run `51912345420` completed with conclusion `success` on 26 December 2026 for branch head `df18e35db678b299dd08e06e2a6db4c6b54dc513`.
+
+- Python 3.10: 72 tests passed.
+- Python 3.11: 72 tests passed.
+- Python 3.12: 72 tests passed.
+- Python 3.13: 72 tests passed.
+- C++17 configure/build: passed in all four matrix jobs.
+- CTest: 3/3 checks passed in all four matrix jobs, including the version check.
+- CMake-installed C++ executable: version and JSON smoke tests passed in all matrix jobs.
+- Outage-analysis smoke validation: seven single-service cases passed in all matrix jobs.
+- Recovery-plan smoke validation: one dependency-aware task passed in all matrix jobs.
+- Python/C++ baseline metric parity: passed in Python 3.12.
+- Installed Python package: console command worked outside the repository checkout; four packaged scenarios, report metadata, and report export passed.
+- Docker: image built successfully, ran as UID/GID 10001, listed bundled scenarios, and emitted a valid JSON report.
+
+Workflow: https://github.com/ATULPANDEYIITR/CUSON_Connected_Urban_Systems_Operating_Network/actions/runs/51912345420.
 ## Latest scenario-comparison CI verification
 
 Pull request workflow run `51908475062` completed with conclusion `success` on 26 December 2026.
@@ -105,5 +127,5 @@ Earlier workflow run `51231149360` also completed successfully for the outage-an
 - Recovery planning creates tasks only for services with explicit repair-duration metadata and independent availability below 100%. It follows configured dependency minimum-availability thresholds and uses a deterministic greedy heuristic, not a proven optimal schedule.
 - Recovery results assume fixed uninterrupted tasks and abstract crews. Travel, shifts, fatigue, spare parts, partial repairs, uncertainty, and geographic constraints are not modeled.
 - Sample scenario values are synthetic and are not forecasts or actual city measurements.
-- Hosted deployment is not applicable to this offline CLI project. CI is the automated validation target.
+- The supported deployment targets are a local Python installation, a packaged wheel, a non-root Docker container, and the separately installed C++ reference binary. No hosted web service, database, live sensor integration, or operational control plane is included.
 - [ ] Create an annotated backup tag and release tag. The available GitHub integration exposes ref reads and branch updates but no tag-creation operation. The original state remains preserved by `backup-before-agent`.
