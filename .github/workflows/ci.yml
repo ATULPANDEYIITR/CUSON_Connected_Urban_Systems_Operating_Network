@@ -22,6 +22,25 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13"]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: cuson_test
+          POSTGRES_USER: cuson
+          POSTGRES_PASSWORD: cuson
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cuson -d cuson_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      CUSON_DATABASE_URL: postgresql+psycopg://cuson:cuson@localhost:5432/cuson_test
+      CUSON_JWT_SECRET: ci-only-cuson-api-secret-key-32-characters-minimum
+      CUSON_LOGIN_MAX_ATTEMPTS: "3"
+      CUSON_LOGIN_WINDOW_SECONDS: "60"
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -32,6 +51,12 @@ jobs:
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python-version }}
+
+      - name: Install API and test dependencies
+        run: python -m pip install --disable-pip-version-check ".[api,test]"
+
+      - name: Apply PostgreSQL migrations
+        run: alembic upgrade head
 
       - name: Run Python tests
         run: python -m unittest discover -s tests -v
@@ -201,6 +226,43 @@ jobs:
               raise SystemExit("Scenario SHA-256 digest is missing or malformed")
           print("Installed CLI, package data, metadata, and report export passed.")
           PY
+
+      - name: Build and smoke-test authenticated API image
+        if: matrix.python-version == '3.12'
+        run: |
+          docker build -f Dockerfile.api -t cuson-api:ci .
+          docker run --rm -d --name cuson-api-ci --network host \
+            -e CUSON_DATABASE_URL="postgresql+psycopg://cuson:cuson@localhost:5432/cuson_test" \
+            -e CUSON_JWT_SECRET="ci-only-cuson-api-secret-key-32-characters-minimum" \
+            cuson-api:ci
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health/ready; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail http://127.0.0.1:8000/health/ready
+          curl --fail --silent http://127.0.0.1:8000/api/openapi.json > build/api-openapi.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          spec = json.loads(Path("build/api-openapi.json").read_text(encoding="utf-8"))
+          required_paths = (
+              "/api/v1/auth/token",
+              "/api/v1/users",
+              "/api/v1/cases",
+              "/api/v1/audit",
+              "/health/ready",
+          )
+          missing = [path for path in required_paths if path not in spec["paths"]]
+          if missing:
+              raise SystemExit(f"API routes missing from OpenAPI schema: {missing}")
+          print("Authenticated CUSON API container and OpenAPI routes passed.")
+          PY
+          docker logs cuson-api-ci
+          docker stop cuson-api-ci
+          docker rm cuson-api-ci
 
       - name: Build and smoke-test Docker image
         if: matrix.python-version == '3.12'
